@@ -7,7 +7,7 @@
  */
 
 // ── 1. CONSTANTS ─────────────────────────────────────────────────────────────
-define( 'POWERDATA_VERSION',   '1.2.6' );
+define( 'POWERDATA_VERSION',   '1.2.7' );
 define( 'POWERDATA_DIR',       get_stylesheet_directory() );
 define( 'POWERDATA_URI',       get_stylesheet_directory_uri() );
 define( 'POWERDATA_SITE_NAME', 'PowerData Solutions Inc.' );
@@ -649,6 +649,27 @@ function powerdata_logo_img( $variant = 'header' ) {
 		$h,
 		esc_attr( POWERDATA_SITE_NAME )
 	);
+}
+
+// Site icon (browser tab, home-screen, Windows tile): also shipped with the
+// theme, built by dev/logo/build-icon.js. Filtering get_site_icon_url makes
+// WordPress print its usual icon tags (32, 180, 192, 270px) and serve
+// /favicon.ico from these files; the Customizer "Site Icon" is ignored.
+add_filter( 'get_site_icon_url', 'powerdata_site_icon_url', 10, 2 );
+function powerdata_site_icon_url( $url, $size ) {
+	foreach ( [ 32, 180, 192, 270, 512 ] as $s ) {
+		if ( (int) $size <= $s ) {
+			return POWERDATA_URI . "/assets/pd-site-icon-{$s}.png?v=" . POWERDATA_VERSION;
+		}
+	}
+	return POWERDATA_URI . '/assets/pd-site-icon-512.png?v=' . POWERDATA_VERSION;
+}
+
+// Scalable version for browsers that support SVG icons; printed just before
+// WordPress's PNG tags (wp_site_icon runs at wp_head priority 99).
+add_action( 'wp_head', 'powerdata_svg_site_icon', 98 );
+function powerdata_svg_site_icon() {
+	printf( '<link rel="icon" href="%s" type="image/svg+xml" sizes="any">' . "\n", esc_url( POWERDATA_URI . '/assets/pd-site-icon.svg?v=' . POWERDATA_VERSION ) );
 }
 
 add_filter( 'genesis_seo_title', 'powerdata_custom_title_html', 10, 3 );

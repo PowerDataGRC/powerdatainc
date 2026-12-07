@@ -126,9 +126,41 @@ Between 921 and 1023px the full desktop menu has to fit beside the logo. Going a
 
 Commit `assets/pd-logo*` (and `style.css` if changed), open a PR, merge it, and purge the cache, as in the standard workflow. Search engines pick up `pd-logo-card.png` on their next crawl.
 
-**Not covered by the logo build:**
-- **Browser-tab icon:** set in WP Admin → **Appearance → Customize → Site Identity → Site Icon** (a square image, at least 512×512).
-- **Shield on share cards and the PDF:** `assets/pd-siteicon.png` appears on the default LinkedIn share card (`assets/og-default.png`, built by `covers/render`) and on the Cyber Insurance Readiness PDF and share card (built by `offers/render.js`). To change it, replace that PNG and re-run both builds.
+The browser-tab icon is separate: see **Change the site icon** below.
+
+---
+
+## Change the site icon
+
+The site icon is the square "PD" shown in browser tabs and bookmarks, on phone home screens, and on the share cards. Like the logo, it ships with the theme. **Appearance → Customize → Site Identity → Site Icon** is **not** used.
+
+| File (in `powerdata-theme/assets/`) | Used for |
+|---|---|
+| `pd-site-icon.svg` | Browsers that support SVG icons (sharp at any size) |
+| `pd-site-icon-32.png` | Browser tabs, and `/favicon.ico` |
+| `pd-site-icon-180.png` | iPhone/iPad home screen |
+| `pd-site-icon-192.png` | Android home screen |
+| `pd-site-icon-270.png` | Windows tiles |
+| `pd-site-icon-512.png` | Full-size copy |
+| `pd-siteicon.png` | The icon on the default LinkedIn share card and on the Cyber Insurance Readiness PDF and share card |
+
+1. **Edit the source in Boxy SVG:** `~/PRIAM-marketing-out/business-card/pd-site-icon.svg`. Keep it square, and keep the letters as text in the embedded HandelGothic font; the build turns them into shapes. Check how it reads at 16–32px, since that's how most people will see it.
+2. **Build**, on a new branch from `main` (one-time setup as for the logo):
+   ```bash
+   cd ~/codeRepo/powerdatainc/public_html/wp-content/themes/powerdata-theme/dev/logo
+   node build-icon.js ~/PRIAM-marketing-out/business-card/pd-site-icon.svg
+   ```
+3. **Rebuild the cards that show the icon**, from the theme folder:
+   ```bash
+   cd ~/codeRepo/powerdatainc/public_html/wp-content/themes/powerdata-theme
+   (cd covers/render && npm run render)     # default share card → assets/og-default.png
+   node offers/render.js                     # Cyber Insurance PDF + share card
+   git checkout -- covers/*.webp covers/covers.json   # the covers don't use the icon; drop the re-encoded copies
+   ```
+4. **Bump the theme version** (so browsers fetch the new icon), commit, open a PR, merge, and purge the cache.
+5. **After the deploy**, re-run the Cyber Insurance page script (see "Page text" below) so the Media Library copy of the PDF is refreshed. Then refresh the LinkedIn previews (see "After changing any share image").
+
+Browsers cache tab icons stubbornly. If the old icon still shows after a deploy, open the site in a private window, or close and reopen the tab.
 
 ---
 
