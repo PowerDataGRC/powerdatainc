@@ -2,7 +2,7 @@
  * Builds the site logo files from the designer's SVG (e.g. PD-logo.svg):
  *   ../../assets/pd-logo.svg         full logo with tagline, transparent (footer)
  *   ../../assets/pd-logo-header.svg  without the tagline, transparent (header)
- *   ../../assets/pd-logo-card.png    full logo on its dark background, 960×270 (JSON-LD)
+ *   ../../assets/pd-logo-card.png    full logo on its dark background, 960px wide (JSON-LD)
  *
  * The source sets its text in fonts a browser may not have (an embedded
  * HandelGothic BT face, plus Quicksand and Nunito). Every glyph is converted to
@@ -12,7 +12,10 @@
  *
  * Usage (from this folder; Playwright + Sharp come from ../../covers/render):
  *   npm install
- *   node build-logo.js /path/to/PD-logo.svg
+ *   node build-logo.js /path/to/pd-logo.svg
+ *
+ * The displayed size on the site is set in style.css (.pd-logo-header,
+ * .pd-logo-full), not by the source's canvas size.
  */
 const fs = require('fs');
 const os = require('os');
@@ -114,12 +117,17 @@ const webFonts = {
 	fs.writeFileSync(path.join(ASSETS, 'pd-logo.svg'), await fit(full));
 	fs.writeFileSync(path.join(ASSETS, 'pd-logo-header.svg'), await fit(shapes + wordmark + solutions));
 
-	// Card on the source's dark background (search engines show logos on white).
+	// Card: the full logo on the source's dark gradient, framed around the
+	// artwork itself (the source canvas and its background box can be any size).
+	// Search engines show logos on white, so this version keeps a background.
 	const bg = (svg.match(/<linearGradient id="pdBg"[\s\S]*?<\/linearGradient>/) || [''])[0];
-	const card = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 90" width="320" height="90"><defs>${bg}</defs><rect width="320" height="90" fill="${bg ? 'url(#pdBg)' : '#0F1B2D'}"/>${defs}${full}</svg>`;
-	const p3 = await browser.newPage({ viewport: { width: 320, height: 90 }, deviceScaleFactor: 3 });
-	await p3.setContent(`<body style="margin:0">${card}</body>`);
-	await sharp(await p3.locator('svg').screenshot()).png({ compressionLevel: 9 }).toFile(path.join(ASSETS, 'pd-logo-card.png'));
+	await page.setContent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 2000">${defs}<g id="g">${full}</g></svg>`);
+	const bb = await page.evaluate(() => { const r = document.getElementById('g').getBBox(); return [r.x, r.y, r.width, r.height]; });
+	const padX = bb[2] * 0.06, padY = bb[3] * 0.18;
+	const cv = [bb[0] - padX, bb[1] - padY, bb[2] + padX * 2, bb[3] + padY * 2 + 3];
+	const card = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${cv.join(' ')}" width="960" height="${Math.round(960 * cv[3] / cv[2])}"><defs>${bg}</defs><rect x="${cv[0]}" y="${cv[1]}" width="${cv[2]}" height="${cv[3]}" fill="${bg ? 'url(#pdBg)' : '#0F1B2D'}"/>${defs}${full}</svg>`;
+	await page.setContent(`<body style="margin:0">${card}</body>`);
+	await sharp(await page.locator('svg').screenshot()).png({ compressionLevel: 9 }).toFile(path.join(ASSETS, 'pd-logo-card.png'));
 
 	await browser.close();
 	fs.rmSync(tmp, { recursive: true, force: true });

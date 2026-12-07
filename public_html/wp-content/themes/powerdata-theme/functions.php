@@ -7,7 +7,7 @@
  */
 
 // ── 1. CONSTANTS ─────────────────────────────────────────────────────────────
-define( 'POWERDATA_VERSION',   '1.2.5' );
+define( 'POWERDATA_VERSION',   '1.2.6' );
 define( 'POWERDATA_DIR',       get_stylesheet_directory() );
 define( 'POWERDATA_URI',       get_stylesheet_directory_uri() );
 define( 'POWERDATA_SITE_NAME', 'PowerData Solutions Inc.' );
@@ -369,7 +369,7 @@ function powerdata_json_ld() {
 					'@type' => 'ImageObject',
 					'url'    => POWERDATA_URI . '/assets/pd-logo-card.png',
 					'width'  => 960,
-					'height' => 270,
+					'height' => (int) ( @getimagesize( POWERDATA_DIR . '/assets/pd-logo-card.png' )[1] ?? 245 ),
 				],
 				'sameAs' => [
 					'https://www.linkedin.com/company/powerdatasolutions/',
@@ -634,7 +634,13 @@ function powerdata_dequeue_siteorigin() {
 // The Customizer → Site Identity logo is no longer used.
 function powerdata_logo_img( $variant = 'header' ) {
 	$file = 'full' === $variant ? 'pd-logo.svg' : 'pd-logo-header.svg';
-	[ $w, $h ] = 'full' === $variant ? [ 275, 71 ] : [ 275, 53 ];
+	// width/height attributes from the SVG's viewBox, so a rebuilt logo with
+	// new proportions needs no code change (CSS sets the displayed height).
+	[ $w, $h ] = [ 600, 100 ];
+	$svg = @file_get_contents( POWERDATA_DIR . '/assets/' . $file, false, null, 0, 2048 );
+	if ( $svg && preg_match( '/viewBox="[\d.\-]+ [\d.\-]+ ([\d.]+) ([\d.]+)"/', $svg, $m ) ) {
+		[ $w, $h ] = [ (int) round( $m[1] ), (int) round( $m[2] ) ];
+	}
 	return sprintf(
 		'<img class="pd-logo pd-logo-%1$s" src="%2$s" width="%3$d" height="%4$d" alt="%5$s">',
 		esc_attr( $variant ),
