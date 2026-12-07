@@ -50,3 +50,36 @@ add_shortcode( 'pd_articles', function ( $atts ) {
 
 	return ob_get_clean();
 } );
+
+/**
+ * [pd_book_call class="btn btn-primary btn-lg"]Book a 20-minute call[/pd_book_call]
+ *
+ * Renders the "book a call" button. The Microsoft Bookings page lives in one
+ * place: define POWERDATA_BOOKINGS_URL in wp-config.php, e.g.
+ *   define( 'POWERDATA_BOOKINGS_URL', 'https://outlook.office.com/book/…/' );
+ * Until it is set, the button falls back to `fallback` (default "#ask", the
+ * question form on the offer page) so the call to action never breaks.
+ */
+add_shortcode( 'pd_book_call', function ( $atts, $content = '' ) {
+
+	$a = shortcode_atts( [
+		'class'    => 'btn btn-primary btn-lg',
+		'fallback' => '#ask',
+	], $atts, 'pd_book_call' );
+
+	$url      = defined( 'POWERDATA_BOOKINGS_URL' ) ? (string) POWERDATA_BOOKINGS_URL : '';
+	$external = '' !== $url;
+	if ( ! $external ) {
+		$url = $a['fallback'];
+	}
+
+	$label = '' !== trim( $content ) ? $content : 'Book a 20-minute call <span class="arr">→</span>';
+
+	return sprintf(
+		'<a class="%1$s" href="%2$s"%3$s>%4$s</a>',
+		esc_attr( $a['class'] ),
+		esc_url( $url ),
+		$external ? ' target="_blank" rel="noopener"' : '',
+		wp_kses_post( $label )
+	);
+} );
