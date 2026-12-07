@@ -7,7 +7,7 @@
  */
 
 // ── 1. CONSTANTS ─────────────────────────────────────────────────────────────
-define( 'POWERDATA_VERSION',   '1.2.4' );
+define( 'POWERDATA_VERSION',   '1.2.5' );
 define( 'POWERDATA_DIR',       get_stylesheet_directory() );
 define( 'POWERDATA_URI',       get_stylesheet_directory_uri() );
 define( 'POWERDATA_SITE_NAME', 'PowerData Solutions Inc.' );
@@ -367,7 +367,9 @@ function powerdata_json_ld() {
 				'url'    => POWERDATA_SITE_URL,
 				'logo'   => [
 					'@type' => 'ImageObject',
-					'url'   => POWERDATA_URI . '/assets/powerdata.svg',
+					'url'    => POWERDATA_URI . '/assets/pd-logo-card.png',
+					'width'  => 960,
+					'height' => 270,
 				],
 				'sameAs' => [
 					'https://www.linkedin.com/company/powerdatasolutions/',
@@ -626,14 +628,26 @@ function powerdata_dequeue_siteorigin() {
 }
 
 // ── 11. GENESIS HEADER / NAV TWEAKS ──────────────────────────────────────────
-// Keep the default Genesis header but remove the tagline
+// Site logo: version-controlled files in assets/, built by dev/logo/build-logo.js
+// from the designer's SVG. The header uses the compact version (no tagline,
+// which would be ~6px tall at header size); the footer shows the full logo.
+// The Customizer → Site Identity logo is no longer used.
+function powerdata_logo_img( $variant = 'header' ) {
+	$file = 'full' === $variant ? 'pd-logo.svg' : 'pd-logo-header.svg';
+	[ $w, $h ] = 'full' === $variant ? [ 275, 71 ] : [ 275, 53 ];
+	return sprintf(
+		'<img class="pd-logo pd-logo-%1$s" src="%2$s" width="%3$d" height="%4$d" alt="%5$s">',
+		esc_attr( $variant ),
+		esc_url( POWERDATA_URI . '/assets/' . $file . '?v=' . POWERDATA_VERSION ),
+		$w,
+		$h,
+		esc_attr( POWERDATA_SITE_NAME )
+	);
+}
+
 add_filter( 'genesis_seo_title', 'powerdata_custom_title_html', 10, 3 );
 function powerdata_custom_title_html( $title, $inside, $wrap ) {
-	// Replace the inner content with our logo if available
-	if ( function_exists( 'get_custom_logo' ) && has_custom_logo() ) {
-		$inside = get_custom_logo();
-	}
-	return '<' . $wrap . ' class="site-title"><a href="' . home_url( '/' ) . '" rel="home">' . $inside . '</a></' . $wrap . '>';
+	return '<' . $wrap . ' class="site-title"><a class="pd-logo-link" href="' . esc_url( home_url( '/' ) ) . '" rel="home">' . powerdata_logo_img( 'header' ) . '</a></' . $wrap . '>';
 }
 remove_action( 'genesis_site_description', 'genesis_seo_site_description' );
 
@@ -709,11 +723,7 @@ function powerdata_custom_footer() {
 			<div class="pd-footer-top">
 				<div>
 					<div style="margin-bottom:16px;">
-						<?php if ( has_custom_logo() ) : ?>
-							<?php echo get_custom_logo(); ?>
-						<?php else : ?>
-							<span style="font-family:var(--font-display);font-weight:700;font-size:22px;color:#fff;"><?php bloginfo( 'name' ); ?></span>
-						<?php endif; ?>
+						<a class="pd-logo-link" href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php echo powerdata_logo_img( 'full' ); ?></a>
 					</div>
 					<p class="pd-foot-desc">Practical cyber protection training, business planning consulting, and PRIAM — simple software for policies, risk, incidents, and assets. Built for small business owners.</p>
 				</div>

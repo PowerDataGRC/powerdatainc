@@ -1,0 +1,11 @@
+{
+  "name": "powerdata-logo-build",
+  "private": true,
+  "description": "Turns the designer's logo SVG into font-free web assets. See build-logo.js.",
+  "scripts": { "build": "node build-logo.js" },
+  "dependencies": {
+    "@fontsource/nunito": "^5.0.0",
+    "@fontsource/quicksand": "^5.0.0",
+    "opentype.js": "^1.3.4"
+  }
+}
