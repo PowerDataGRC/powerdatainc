@@ -41,11 +41,9 @@ Replace with your actual keys from the Cloudflare Turnstile dashboard.
 
 ---
 
-## Step 3 — Upload your logo
+## Step 3 — Logo (nothing to do)
 
-1. Go to **Appearance → Customize → Site Identity**
-2. Upload your `powerdata.svg` (or PNG version) as the logo
-3. Recommended dimensions: 394 × 74 px (or 2× for retina: 788 × 148 px)
+The logo ships with the theme (`assets/pd-logo-header.svg`, `assets/pd-logo.svg`), so the Customizer logo isn't used. To change it, see **Change the logo** in `UPDATING.md` at the repo root.
 
 ---
 
@@ -210,14 +208,9 @@ Place a 1200 × 630 px PNG at: `powerdata-theme/assets/og-default.png`
 
 ---
 
-## Adding the `powerdata.svg` logo to the theme
+## Changing the logo
 
-Copy your logo file to:
-```
-powerdata-theme/assets/powerdata.svg
-```
-
-The footer PHP template references it via `get_custom_logo()` (the WordPress custom logo uploader), so uploading through **Appearance → Customize → Site Identity** is the easiest path.
+See **Change the logo** in `UPDATING.md` at the repo root.
 
 ---
 

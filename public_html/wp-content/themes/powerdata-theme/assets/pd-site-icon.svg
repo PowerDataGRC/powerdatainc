@@ -1,0 +1,59 @@
+<!-- PowerData site icon, built by dev/logo/build-icon.js from pd-site-icon.svg. Letters outlined: no fonts needed. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512px" height="512px">
+  <defs>
+    
+    <filter id="drop-shadow-filter-1" color-interpolation-filters="sRGB" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="1"/>
+      <feOffset dx="2" dy="1"/>
+      <feComponentTransfer result="offsetblur">
+        <feFuncA id="spread-ctrl" type="linear" slope="1"/>
+      </feComponentTransfer>
+      <feFlood flood-color="rgba(0,0,0,0.3)"/>
+      <feComposite in2="offsetblur" operator="in"/>
+      <feMerge>
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="drop-shadow-filter-0" color-interpolation-filters="sRGB" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="1"/>
+      <feOffset dx="2" dy="1"/>
+      <feComponentTransfer result="offsetblur">
+        <feFuncA id="spread-ctrl" type="linear" slope="1"/>
+      </feComponentTransfer>
+      <feFlood flood-color="rgba(0,0,0,0.3)"/>
+      <feComposite in2="offsetblur" operator="in"/>
+      <feMerge>
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="inner-shadow-filter-1" color-interpolation-filters="sRGB" x="-50%" y="-50%" width="200%" height="200%">
+      <feOffset dx="0" dy="0"/>
+      <feGaussianBlur stdDeviation="10"/>
+      <feComposite operator="out" in="SourceGraphic"/>
+      <feComponentTransfer result="choke">
+        <feFuncA type="linear" slope="1"/>
+      </feComponentTransfer>
+      <feFlood flood-color="rgba(0,0,0,0.7)" result="color"/>
+      <feComposite operator="in" in="color" in2="choke" result="shadow"/>
+      <feComposite operator="over" in="shadow" in2="SourceGraphic"/>
+    </filter>
+    <filter id="inner-shadow-filter-0" color-interpolation-filters="sRGB" x="-50%" y="-50%" width="200%" height="200%">
+      <feOffset dx="0" dy="0"/>
+      <feGaussianBlur stdDeviation="10"/>
+      <feComposite operator="out" in="SourceGraphic"/>
+      <feComponentTransfer result="choke">
+        <feFuncA type="linear" slope="1"/>
+      </feComponentTransfer>
+      <feFlood flood-color="rgba(0,0,0,0.7)" result="color"/>
+      <feComposite operator="in" in="color" in2="choke" result="shadow"/>
+      <feComposite operator="over" in="shadow" in2="SourceGraphic"/>
+    </filter>
+  </defs>
+  <rect x="616.341" y="424.268" width="512" height="512" style="stroke: rgb(0, 0, 0); fill: rgb(37, 47, 136); stroke-width: 0px; stroke-miterlimit: 3.68; transform-box: fill-box; transform-origin: 50% 50%;" transform="matrix(1, -0.000042, 0.000042, 1, -616.341006, -424.220269)"/>
+  <path d="M 1263.919 466.279 Q 1319.786 400.374 1375.653 466.279 L 1470.835 578.563 Q 1526.702 644.468 1414.967 644.468 L 1224.605 644.468 Q 1112.87 644.468 1168.737 578.563 Z" style="stroke: rgb(0, 0, 0); stroke-width: 0; fill: rgb(226, 35, 42); filter: url(&quot;#inner-shadow-filter-1&quot;); transform-origin: 1319.79px 528.522px;" transform="matrix(0.000016, -1, 1, 0.000043, -1223.477455, -358.161944)"/>
+  <path d="M 1356.719 619.14 Q 1398.374 554.866 1440.028 619.14 L 1575.953 828.878 Q 1617.607 893.152 1534.298 893.152 L 1262.449 893.152 Q 1179.14 893.152 1220.794 828.878 Z" style="stroke: rgb(0, 0, 0); stroke-width: 0; fill: rgb(18, 135, 35); transform-origin: 1398.36px 740.076px; filter: url(&quot;#inner-shadow-filter-0&quot;);" transform="matrix(-0.000015, 1, -1, -0.000041, -1038.324975, -421.862085)"/>
+  <path fill="rgb(255, 255, 255)" stroke="rgb(255, 255, 255)" stroke-width="0.955" stroke-linejoin="round" filter="url(#drop-shadow-filter-0)" transform="matrix(8.768932, 0, 0, 12.923867, -139.443987, -524.597359)" d="M26.24 68.31L26.24 47.74L35.63 47.74Q38.01 47.74 39.42 47.99Q40.84 48.23 41.68 48.76L41.68 48.76Q43.08 49.66 43.80 51.11Q44.52 52.55 44.52 54.44L44.52 54.44Q44.52 56.29 43.93 57.61Q43.34 58.93 42.14 59.80L42.14 59.80Q41.13 60.52 39.82 60.82Q38.51 61.12 35.81 61.12L35.81 61.12L30.57 61.12L30.57 68.31L26.24 68.31ZM35.58 51.41L35.58 51.41L30.57 51.41L30.57 57.48L35.84 57.48Q37.80 57.48 38.75 56.73Q39.70 55.98 39.70 54.44L39.70 54.44Q39.70 52.79 38.77 52.10Q37.84 51.41 35.58 51.41Z"/>
+  <path fill="rgb(255, 255, 255)" stroke="rgb(255, 255, 255)" stroke-width="0.955" stroke-linejoin="round" filter="url(#drop-shadow-filter-1)" transform="matrix(7.651951, 0, 0, 11.486104, 65.250237, -351.288274)" d="M35.58 51.32L35.58 51.32L30.57 51.32L30.57 64.73L35.58 64.73Q38.44 64.73 39.54 63.29Q40.63 61.84 40.63 58.02L40.63 58.02Q40.63 54.22 39.54 52.77Q38.44 51.32 35.58 51.32ZM26.24 68.31L26.24 47.74L35.66 47.74Q40.63 47.74 42.99 50.34Q45.36 52.93 45.36 58.39L45.36 58.39Q45.36 61.20 44.57 63.22Q43.78 65.24 42.19 66.50L42.19 66.50Q40.98 67.48 39.59 67.90Q38.21 68.31 35.79 68.31L35.79 68.31L26.24 68.31Z"/>
+</svg>

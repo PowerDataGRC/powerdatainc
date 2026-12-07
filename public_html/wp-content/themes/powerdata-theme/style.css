@@ -5,7 +5,7 @@ Description:       PowerData Solutions Genesis child theme. Replaces Altitude Pr
 Author:            PowerData Solutions Inc.
 Author URI:        https://powerdatainc.com
 Template:          genesis
-Version:           1.2.5
+Version:           1.2.7
 Tags:              genesis, essential-blocks, gutenberg, small-business
 License:           Private
 Text Domain:       powerdata-theme
@@ -150,9 +150,11 @@ h1, h2, h3, h4, h5, h6 {
 .site-title { margin: 0; line-height: 0; }
 .pd-logo-link { display: inline-block; line-height: 0; }
 .pd-logo { display: block; width: auto; max-width: none; }
-.pd-logo-header { height: 34px; }
-@media (min-width: 921px) { .pd-logo-header { height: 40px; } }
-.pd-logo-full { height: 62px; }
+/* Displayed logo size lives here, not in the SVG's canvas size. */
+.pd-logo-header { height: 38px; }
+@media (min-width: 1024px) { .pd-logo-header { height: 44px; } }  /* 921–1023: stays 38px so the full menu fits */
+@media (min-width: 1200px) { .pd-logo-header { height: 52px; } }
+.pd-logo-full { width: min(100%, 390px); height: auto; }
 
 .site-title a,
 .custom-logo-link {
@@ -961,6 +963,8 @@ h1, h2, h3, h4, h5, h6 {
   padding-bottom: 48px;
   border-bottom: 1px solid rgba(255,255,255,.1);
 }
+/* Phones: logo + description get the full width above the link columns. */
+@media (max-width: 760px) { .pd-footer-top > div:first-child { grid-column: 1 / -1; } }
 @media (min-width: 761px) { .pd-footer-top { grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 40px; } }
 
 .site-footer h5 {
