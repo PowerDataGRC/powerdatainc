@@ -5,7 +5,7 @@ Description:       PowerData Solutions Genesis child theme. Replaces Altitude Pr
 Author:            PowerData Solutions Inc.
 Author URI:        https://powerdatainc.com
 Template:          genesis
-Version:           1.2.4
+Version:           1.2.5
 Tags:              genesis, essential-blocks, gutenberg, small-business
 License:           Private
 Text Domain:       powerdata-theme
@@ -147,6 +147,13 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* Brand / logo */
+.site-title { margin: 0; line-height: 0; }
+.pd-logo-link { display: inline-block; line-height: 0; }
+.pd-logo { display: block; width: auto; max-width: none; }
+.pd-logo-header { height: 34px; }
+@media (min-width: 921px) { .pd-logo-header { height: 40px; } }
+.pd-logo-full { height: 62px; }
+
 .site-title a,
 .custom-logo-link {
   font-family: var(--font-display);
@@ -181,6 +188,54 @@ h1, h2, h3, h4, h5, h6 {
   color: #fff;
   background: rgba(255,255,255,.08);
 }
+.nav-primary .genesis-nav-menu a { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+
+/* Sub-menus (e.g. Consulting → Cyber Insurance Readiness Review).
+   Genesis 3 ships no dropdown styles, so without these the sub-menu sat
+   inline in the header bar and pushed every other item out of place. */
+.nav-primary .genesis-nav-menu > li { position: relative; }
+.nav-primary .menu-item-has-children > a::after {
+  content: "";
+  width: 6px; height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  opacity: .7;
+}
+.nav-primary .genesis-nav-menu .sub-menu {
+  list-style: none;
+  margin: 0;
+  padding: 8px;
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  min-width: 250px;
+  background: rgba(8,16,46,.98);
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(4px);
+  transition: opacity .15s, transform .15s, visibility .15s;
+  z-index: 60;
+}
+/* Invisible bridge over the 8px gap so the pointer can reach the panel. */
+.nav-primary .genesis-nav-menu .sub-menu::before {
+  content: ""; position: absolute; left: 0; right: 0; top: -9px; height: 9px;
+}
+.nav-primary .genesis-nav-menu li:hover > .sub-menu,
+.nav-primary .genesis-nav-menu li:focus-within > .sub-menu {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+.nav-primary .genesis-nav-menu .sub-menu li { display: block; }
+.nav-primary .genesis-nav-menu .sub-menu a { display: flex; padding: 10px 12px; }
+/* On a child page, the parent reads as "you are in this section" (text only);
+   the background stays reserved for the selected item itself. */
+.nav-primary .genesis-nav-menu > .current-menu-ancestor > a,
+.nav-primary .genesis-nav-menu > .current-menu-parent > a { color: #fff; }
 
 /* ============================================================
    7. LAYOUT HELPERS
@@ -985,6 +1040,21 @@ h1, h2, h3, h4, h5, h6 {
 #pd-mobile-menu .btn { margin-top: 16px; width: 100%; justify-content: center; }
 #pd-mobile-menu ul { list-style: none; padding: 0; margin: 0; }
 #pd-mobile-menu li { display: block; }
+/* Sub-menu items: indented under their parent, smaller and dimmer. */
+#pd-mobile-menu .sub-menu a {
+  padding-left: 22px;
+  font-size: 15.5px;
+  color: #9AA7B8;
+  position: relative;
+}
+#pd-mobile-menu .sub-menu a::before {
+  content: "";
+  position: absolute;
+  left: 6px; top: 50%;
+  width: 8px; height: 1.5px;
+  background: rgba(255,255,255,.3);
+}
+#pd-mobile-menu .current-menu-item > a { color: #fff; }
 
 /* ============================================================
    30. ARTICLE TEMPLATE  (page-article.php)
