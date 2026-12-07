@@ -7,7 +7,7 @@
  */
 
 // ── 1. CONSTANTS ─────────────────────────────────────────────────────────────
-define( 'POWERDATA_VERSION',   '1.2.3' );
+define( 'POWERDATA_VERSION',   '1.2.4' );
 define( 'POWERDATA_DIR',       get_stylesheet_directory() );
 define( 'POWERDATA_URI',       get_stylesheet_directory_uri() );
 define( 'POWERDATA_SITE_NAME', 'PowerData Solutions Inc.' );
@@ -250,14 +250,20 @@ function powerdata_handle_contact_form() {
 	$name    = sanitize_text_field( $_POST['pd_name']    ?? '' );
 	$email   = sanitize_email(      $_POST['pd_email']   ?? '' );
 	$message = sanitize_textarea_field( $_POST['pd_message'] ?? '' );
+	// Optional hidden field set by offer pages, e.g. "Cyber Insurance Readiness Review".
+	$topic   = sanitize_text_field( $_POST['pd_topic'] ?? '' );
 
 	if ( empty( $name ) || ! is_email( $email ) || empty( $message ) ) {
 		wp_send_json_error( [ 'message' => 'Please fill in all required fields.' ] );
 	}
 
 	$to      = POWERDATA_MAIL_TO;
-	$subject = 'PowerData — New consultation request from ' . $name;
-	$body    = "Name: {$name}\nEmail: {$email}\n\nMessage:\n{$message}";
+	$subject = $topic
+		? 'PowerData — ' . $topic . ' question from ' . $name
+		: 'PowerData — New consultation request from ' . $name;
+	$body    = "Name: {$name}\nEmail: {$email}\n"
+		. ( $topic ? "Topic: {$topic}\n" : '' )
+		. "\nMessage:\n{$message}";
 	$headers = [
 		'Content-Type: text/plain; charset=UTF-8',
 		'From: PowerData Website <' . POWERDATA_MAIL_FROM . '>',
@@ -421,6 +427,19 @@ function powerdata_json_ld() {
 			];
 		}
 
+		if ( is_page( 'cyber-insurance-readiness' ) ) {
+			$schema['@graph'][] = [
+				'@type'       => 'Service',
+				'@id'         => POWERDATA_SITE_URL . '/cyber-insurance-readiness/#service',
+				'name'        => 'Cyber Insurance Readiness Review',
+				'provider'    => [ '@id' => POWERDATA_SITE_URL . '/#organization' ],
+				'description' => 'An answer-by-answer check of a cyber insurance application or renewal questionnaire against how the organization\'s systems actually work, with a prioritized gap list and an evidence folder.',
+				'areaServed'  => 'US',
+				'url'         => POWERDATA_SITE_URL . '/cyber-insurance-readiness/',
+				'serviceType' => 'Cybersecurity Consulting',
+			];
+		}
+
 		if ( is_page( 'training' ) ) {
 			$schema['@graph'][] = [
 				'@type'       => 'Course',
@@ -444,6 +463,7 @@ function powerdata_json_ld() {
 
 // ── 8. SEO META TAGS (Open Graph + Twitter Card) ─────────────────────────────
 // Share image (LinkedIn, Facebook, X), most specific first:
+//   0. a page's own card, set in the _pd_share_image meta (offer pages)
 //   1. the post's real Featured Image
 //   2. its category cover as a 1200×627 card (covers/*-og.png — the same
 //      cover the article page shows; see inc/covers.php)
@@ -460,6 +480,12 @@ function powerdata_json_ld() {
 function powerdata_share_image() {
 	if ( is_singular() ) {
 		$post_id = get_queried_object_id();
+		// Per-page card shipped with the theme, e.g. an offer page's 1200×627
+		// PNG. Meta value is a theme-relative path (assets/og-….png).
+		$card = (string) get_post_meta( $post_id, '_pd_share_image', true );
+		if ( $card && file_exists( POWERDATA_DIR . '/' . ltrim( $card, '/' ) ) ) {
+			return [ POWERDATA_URI . '/' . ltrim( $card, '/' ), 1200, 627 ];
+		}
 		if ( has_post_thumbnail( $post_id ) ) {
 			$img = wp_get_attachment_image_src( get_post_thumbnail_id( $post_id ), 'large' );
 			if ( $img ) {
@@ -636,6 +662,36 @@ function powerdata_mobile_menu() {
     <?php
 }
 
+// ── 11c. ANCHOR LINKS IN MENUS (About → /#about, Let's Talk → /#contact) ───
+// WordPress drops the #fragment when it decides which menu item is current,
+// so on the home page every "/#…" item matched the home URL and all of them
+// were highlighted at once. Anchor items are never "current" server-side;
+// site.js highlights the one matching location.hash instead.
+add_filter( 'nav_menu_css_class', 'powerdata_nav_anchor_item_classes', 10, 2 );
+function powerdata_nav_anchor_item_classes( $classes, $item ) {
+	if ( false === strpos( (string) $item->url, '#' ) ) {
+		return $classes;
+	}
+	$classes   = array_diff( (array) $classes, [
+		'current-menu-item',
+		'current_page_item',
+		'current-menu-parent',
+		'current_page_parent',
+		'current-menu-ancestor',
+		'current_page_ancestor',
+	] );
+	$classes[] = 'pd-anchor-item';
+	return $classes;
+}
+
+add_filter( 'nav_menu_link_attributes', 'powerdata_nav_anchor_link_attributes', 10, 2 );
+function powerdata_nav_anchor_link_attributes( $atts, $item ) {
+	if ( false !== strpos( (string) $item->url, '#' ) ) {
+		unset( $atts['aria-current'] );
+	}
+	return $atts;
+}
+
 // ── 12. REMOVE GENESIS FEATURES WE DON'T USE ────────────────────────────────
 remove_action( 'genesis_before_loop', 'genesis_do_breadcrumbs' );
 add_filter( 'genesis_footer_backtotop_text', '__return_empty_string' );
@@ -666,6 +722,7 @@ function powerdata_custom_footer() {
 					<ul>
 						<li><a href="<?php echo home_url( '/training/' ); ?>">Training</a></li>
 						<li><a href="<?php echo home_url( '/consulting/' ); ?>">Consulting</a></li>
+						<li><a href="<?php echo home_url( '/cyber-insurance-readiness/' ); ?>">Cyber Insurance Readiness</a></li>
 						<li><a href="<?php echo home_url( '/priam/' ); ?>">PRIAM Platform</a></li>
 					</ul>
 				</div>

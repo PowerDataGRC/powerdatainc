@@ -53,6 +53,27 @@
     }
   });
 
+  // ── 2b. ANCHOR MENU ITEMS (About, Let's Talk) ────────────────────────────
+  // The server never marks "/#about"-style items as current (functions.php
+  // §11c). Highlight only the one whose page and #hash match the address bar.
+  function normPath(p) { return p.replace(/\/+$/, '') || '/'; }
+
+  function syncAnchorNav() {
+    var here = normPath(window.location.pathname);
+    var hash = window.location.hash;
+    document.querySelectorAll('.pd-anchor-item').forEach(function (li) {
+      var a  = li.querySelector(':scope > a');
+      var on = !!(a && hash && a.hash === hash && normPath(a.pathname) === here);
+      li.classList.toggle('current-menu-item', on);
+      if (!a) return;
+      if (on) a.setAttribute('aria-current', 'location');
+      else a.removeAttribute('aria-current');
+    });
+  }
+  document.addEventListener('DOMContentLoaded', syncAnchorNav);
+  window.addEventListener('hashchange', syncAnchorNav);
+  syncAnchorNav();
+
   // ── 3. HELPERS ────────────────────────────────────────────────────────────
   function getField(form, name) {
     var el = form.querySelector('[name="' + name + '"]');
@@ -113,6 +134,7 @@
       data.append('pd_name',               name);
       data.append('pd_email',              email);
       data.append('pd_message',            message);
+      data.append('pd_topic',              getField(form, 'pd_topic'));
       data.append('cf-turnstile-response', token);
 
       fetch((window.pdAjax || {}).url || '/wp-admin/admin-ajax.php', {
@@ -178,7 +200,7 @@
           setLoading(btn2, false);
           showMsg(form, res.success, res.data ? res.data.message : 'Done!');
           if (res.success) {
-            form2.reset();
+            form.reset();
             if (window.turnstile) window.turnstile.reset();
           }
         })
