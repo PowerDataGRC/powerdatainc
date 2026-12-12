@@ -7,7 +7,7 @@
  */
 
 // ── 1. CONSTANTS ─────────────────────────────────────────────────────────────
-define( 'POWERDATA_VERSION',   '1.2.8' );
+define( 'POWERDATA_VERSION',   '1.2.9' );
 define( 'POWERDATA_DIR',       get_stylesheet_directory() );
 define( 'POWERDATA_URI',       get_stylesheet_directory_uri() );
 define( 'POWERDATA_SITE_NAME', 'PowerData Solutions Inc.' );
@@ -213,32 +213,75 @@ function powerdata_turnstile_widget( $atts ) {
 }
 
 /**
- * Server-side Turnstile verification helper.
- * Call this from any form-processing function:
+ * Server-side Turnstile verification (canonical siteverify, issue #38).
  *
- *   $result = powerdata_verify_turnstile( $_POST['cf-turnstile-response'] );
- *   if ( ! $result ) { wp_send_json_error( 'Human verification failed.' ); }
+ *   if ( ! powerdata_verify_turnstile( $token, 'contact' ) ) { ...reject... }
+ *
+ * Passes only when Cloudflare confirms the token AND it was issued by a
+ * widget with the expected data-action AND on an allowed hostname. Tokens
+ * are single-use: a second check of the same token fails.
+ *
+ * Allowed hostnames: CF_TURNSTILE_HOSTNAMES in wp-config.php (comma-separated),
+ * or by default this site's own host (and its www./bare twin). So production
+ * accepts powerdatainc.com, staging accepts staging.powerdatainc.com, and a
+ * local copy accepts its local host — never each other's.
+ *
+ * Fails closed: no secret, no token, a network error or any mismatch → false.
  */
-function powerdata_verify_turnstile( $token ) {
+function powerdata_verify_turnstile( $token, $expected_action = '' ) {
 	$secret = defined( 'CF_TURNSTILE_SECRET_KEY' ) ? CF_TURNSTILE_SECRET_KEY : get_option( 'cf_turnstile_secret_key', '' );
 
-	if ( empty( $secret ) || empty( $token ) ) return false;
+	if ( empty( $secret ) || ! is_string( $token ) || '' === $token || strlen( $token ) > 2048 ) {
+		return false;
+	}
 
 	$response = wp_remote_post(
 		'https://challenges.cloudflare.com/turnstile/v0/siteverify',
 		[
-			'body' => [
+			'timeout' => 10,
+			'body'    => [
 				'secret'   => $secret,
 				'response' => $token,
-				'remoteip' => $_SERVER['REMOTE_ADDR'] ?? '',
+				'remoteip' => powerdata_turnstile_client_ip(),
 			],
 		]
 	);
 
-	if ( is_wp_error( $response ) ) return false;
+	if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+		return false;
+	}
 
-	$body = json_decode( wp_remote_retrieve_body( $response ), true );
-	return ! empty( $body['success'] );
+	$result = json_decode( wp_remote_retrieve_body( $response ), true );
+	if ( ! is_array( $result ) || true !== ( $result['success'] ?? false ) ) {
+		return false;
+	}
+	if ( '' !== $expected_action && ( $result['action'] ?? '' ) !== $expected_action ) {
+		return false;
+	}
+	return in_array( strtolower( (string) ( $result['hostname'] ?? '' ) ), powerdata_turnstile_hostnames(), true );
+}
+
+/** Hostnames a Turnstile token may come from (see powerdata_verify_turnstile()). */
+function powerdata_turnstile_hostnames() {
+	if ( defined( 'CF_TURNSTILE_HOSTNAMES' ) && CF_TURNSTILE_HOSTNAMES ) {
+		$hosts = explode( ',', CF_TURNSTILE_HOSTNAMES );
+	} else {
+		$host  = (string) wp_parse_url( home_url(), PHP_URL_HOST );
+		$twin  = 0 === strpos( $host, 'www.' ) ? substr( $host, 4 ) : 'www.' . $host;
+		$hosts = [ $host, $twin ];
+	}
+	return array_values( array_filter( array_map( function ( $h ) {
+		return strtolower( trim( $h ) );
+	}, $hosts ) ) );
+}
+
+/**
+ * Visitor IP for siteverify (optional hint). REMOTE_ADDR only: the site isn't
+ * behind Cloudflare's proxy, so a CF-Connecting-IP header could be forged.
+ */
+function powerdata_turnstile_client_ip() {
+	$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? trim( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+	return filter_var( $ip, FILTER_VALIDATE_IP ) ? $ip : '';
 }
 
 // ── 5. AJAX FORM HANDLERS ─────────────────────────────────────────────────────
@@ -252,8 +295,8 @@ function powerdata_handle_contact_form() {
 	check_ajax_referer( 'pd_contact_nonce', 'nonce' );
 
 	// Turnstile check
-	$token = sanitize_text_field( $_POST['cf-turnstile-response'] ?? '' );
-	if ( ! powerdata_verify_turnstile( $token ) ) {
+	$token = sanitize_text_field( wp_unslash( $_POST['cf-turnstile-response'] ?? '' ) );
+	if ( ! powerdata_verify_turnstile( $token, 'contact' ) ) {
 		wp_send_json_error( [ 'message' => 'Human verification failed. Please try again.' ] );
 	}
 
@@ -297,8 +340,8 @@ add_action( 'wp_ajax_pd_enroll_form',        'powerdata_handle_enroll_form' );
 function powerdata_handle_enroll_form() {
 	check_ajax_referer( 'pd_enroll_nonce', 'nonce' );
 
-	$token = sanitize_text_field( $_POST['cf-turnstile-response'] ?? '' );
-	if ( ! powerdata_verify_turnstile( $token ) ) {
+	$token = sanitize_text_field( wp_unslash( $_POST['cf-turnstile-response'] ?? '' ) );
+	if ( ! powerdata_verify_turnstile( $token, 'enroll' ) ) {
 		wp_send_json_error( [ 'message' => 'Human verification failed. Please try again.' ] );
 	}
 

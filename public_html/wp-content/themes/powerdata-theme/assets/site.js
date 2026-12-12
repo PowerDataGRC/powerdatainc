@@ -106,6 +106,13 @@
     btn.textContent = loading ? 'Sending…' : btn.dataset.label;
   }
 
+  // Turnstile tokens are single-use: after any attempt (sent, refused or
+  // failed) give this form's widget a fresh challenge before a retry.
+  function resetTurnstile(form) {
+    var w = form.querySelector('.cf-turnstile');
+    if (w && window.turnstile) window.turnstile.reset(w);
+  }
+
   function getTurnstileToken(form) {
     // Essential Blocks / Turnstile stores response in a hidden input
     var input = form.querySelector('[name="cf-turnstile-response"]');
@@ -157,15 +164,15 @@
         .then(function (res) {
           setLoading(btn, false);
           showMsg(form, res.success, res.data ? res.data.message : 'Done!');
+          resetTurnstile(form);
           if (res.success) {
             form.reset();
-            // Reset Turnstile widget if present
-            if (window.turnstile) window.turnstile.reset();
           }
         })
         .catch(function () {
           setLoading(btn, false);
           showMsg(form, false, 'A network error occurred. Please try again.');
+          resetTurnstile(form);
         });
     }
 
@@ -211,14 +218,15 @@
         .then(function (res) {
           setLoading(btn2, false);
           showMsg(form, res.success, res.data ? res.data.message : 'Done!');
+          resetTurnstile(form);
           if (res.success) {
             form.reset();
-            if (window.turnstile) window.turnstile.reset();
           }
         })
         .catch(function () {
           setLoading(btn2, false);
           showMsg(form, false, 'A network error occurred. Please try again.');
+          resetTurnstile(form);
         });
     }
   });

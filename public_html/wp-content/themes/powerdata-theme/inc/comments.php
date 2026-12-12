@@ -43,7 +43,7 @@ function powerdata_comment_require_turnstile( $commentdata ) {
 	}
 
 	$token = isset( $_POST['cf-turnstile-response'] ) ? sanitize_text_field( wp_unslash( $_POST['cf-turnstile-response'] ) ) : '';
-	if ( powerdata_verify_turnstile( $token ) ) {
+	if ( powerdata_verify_turnstile( $token, 'comment' ) ) {
 		return $commentdata;
 	}
 

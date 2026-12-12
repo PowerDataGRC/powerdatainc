@@ -30,20 +30,22 @@ function renderCoverHTML(cat) {
   #cover.thumb .kicker-text,
   #cover.thumb .subhead { display: none; }
   #cover.thumb .motif { transform: scale(.72); transform-origin: top right; }
+  /* Thumb and share card stay 16:9 / 1.91:1; give the headline back its size there. */
+  #cover.tall h1 { font-size: 150px !important; }
 </style>
 </head>
 <body>
 
-<div id="cover" style="width:1600px;height:900px;border-radius:0;overflow:hidden;
+<div id="cover" style="width:1600px;height:640px;border-radius:0;overflow:hidden;
      background:${cat.field};position:relative;box-sizing:border-box;
      font-family:'Hanken Grotesk',system-ui,sans-serif;">
 
-  <div style="position:absolute;right:-190px;bottom:-240px;width:800px;height:800px;
+  <div style="position:absolute;right:-170px;bottom:-330px;width:760px;height:760px;
        border-radius:50%;background:${cat.decoDark};"></div>
-  <div style="position:absolute;left:-110px;top:-140px;width:400px;height:400px;
+  <div style="position:absolute;left:-110px;top:-170px;width:380px;height:380px;
        border-radius:50%;background:${cat.decoLight};"></div>
 
-  <div style="position:absolute;inset:0;padding:72px 84px;display:flex;
+  <div style="position:absolute;inset:0;padding:56px 84px 60px;display:flex;
        flex-direction:column;justify-content:space-between;">
 
     <div style="display:flex;justify-content:space-between;align-items:flex-start;">
@@ -54,13 +56,12 @@ function renderCoverHTML(cat) {
 
     <div>
       <h1 style="margin:0;font-family:'Schibsted Grotesk',sans-serif;font-weight:800;
-          font-size:150px;line-height:.98;letter-spacing:-.03em;color:${cat.textHex};">
+          font-size:132px;line-height:.98;letter-spacing:-.03em;color:${cat.textHex};">
         ${cat.headSans}<br>
         <span style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;
               font-style:italic;letter-spacing:0;color:${cat.serifTint};">${cat.headSerif}</span>
       </h1>
-      <p class="subhead" style="margin:28px 0 0;font-size:34px;color:${cat.supportTint};max-width:36ch;">
-        ${cat.subhead}</p>
+      <p class="subhead" style="margin:22px 0 0;font-size:34px;line-height:1.2;color:${cat.supportTint};white-space:nowrap;">${cat.subhead}</p>
     </div>
 
   </div>
