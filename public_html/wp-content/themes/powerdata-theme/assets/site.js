@@ -74,6 +74,18 @@
   window.addEventListener('hashchange', syncAnchorNav);
   syncAnchorNav();
 
+  // ── 2c. COMMENT REPLIES ──────────────────────────────────────────────────
+  // WordPress's comment-reply script moves the form (with its Turnstile
+  // widget) under the comment being answered; moving the widget's iframe
+  // invalidates it, so issue a fresh challenge after the move.
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('.comment-reply-link, #cancel-comment-reply-link')) return;
+    setTimeout(function () {
+      var w = document.querySelector('#commentform .cf-turnstile');
+      if (w && window.turnstile) window.turnstile.reset(w);
+    }, 50);
+  });
+
   // ── 3. HELPERS ────────────────────────────────────────────────────────────
   function getField(form, name) {
     var el = form.querySelector('[name="' + name + '"]');

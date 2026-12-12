@@ -106,6 +106,13 @@ function pd_article_body() {
 
 				<?php get_template_part( 'template-parts/author-bio' ); ?>
 
+				<?php
+				// Comments + comment form on articles (posts only; comments.php).
+				if ( is_singular( 'post' ) && ( comments_open() || get_comments_number() ) ) {
+					comments_template();
+				}
+				?>
+
 			</div><!-- /.pd-article-content-col -->
 		</div><!-- /.pd-wrap -->
 	</section>
