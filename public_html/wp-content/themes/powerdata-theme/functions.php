@@ -7,7 +7,7 @@
  */
 
 // ── 1. CONSTANTS ─────────────────────────────────────────────────────────────
-define( 'POWERDATA_VERSION',   '1.2.7' );
+define( 'POWERDATA_VERSION',   '1.2.8' );
 define( 'POWERDATA_DIR',       get_stylesheet_directory() );
 define( 'POWERDATA_URI',       get_stylesheet_directory_uri() );
 define( 'POWERDATA_SITE_NAME', 'PowerData Solutions Inc.' );
@@ -44,6 +44,9 @@ require_once POWERDATA_DIR . '/inc/shortcodes.php';
 
 // ── 1h. ARTICLE COVER IMAGES ──────────────────────────────────────────────────
 require_once POWERDATA_DIR . '/inc/covers.php';
+
+// ── 1i. ARTICLE COMMENTS (Turnstile spam protection) ─────────────────────────
+require_once POWERDATA_DIR . '/inc/comments.php';
 
 // ── 2. GENESIS SETUP ─────────────────────────────────────────────────────────
 add_action( 'genesis_setup', 'powerdata_genesis_setup', 15 );
@@ -141,6 +144,11 @@ function powerdata_enqueue_assets() {
 		true
 	);
 
+	// Threaded replies move the comment form under the comment being answered.
+	if ( is_singular( 'post' ) && comments_open() && get_option( 'thread_comments' ) ) {
+		wp_enqueue_script( 'comment-reply' );
+	}
+
 	// Cloudflare Turnstile — load on pages/posts that have a contact/enroll form
 	if ( powerdata_page_has_form() ) {
 		wp_enqueue_script(
@@ -163,6 +171,8 @@ function powerdata_page_has_form() {
 	if ( is_page( [ 'consulting', 'training', 'contact' ] ) ) return true;
 	global $post;
 	if ( $post && has_shortcode( $post->post_content, 'pd_turnstile' ) ) return true;
+	// Article comment form (inc/comments.php); logged-in users skip the challenge.
+	if ( is_singular( 'post' ) && comments_open() && ! is_user_logged_in() ) return true;
 	return false;
 }
 
