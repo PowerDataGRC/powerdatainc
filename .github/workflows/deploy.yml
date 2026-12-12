@@ -74,3 +74,19 @@ jobs:
           -e "ssh -p $SSH_PORT -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" \
           public_html/.htaccess \
           "$SSH_USER@$SSH_HOST:~/domains/powerdatainc.com/public_html/.htaccess"
+
+    # Cached pages otherwise keep serving the old theme's HTML after a deploy
+    # (issue #37). A failed purge only warns: the files are already live.
+    - name: Purge LiteSpeed Cache
+      env:
+        SSH_USER: ${{ secrets.HOSTINGER_USER }}
+        SSH_HOST: ${{ secrets.HOSTINGER_HOST }}
+        SSH_PORT: ${{ secrets.HOSTINGER_PORT }}
+      run: |
+        if ssh -p $SSH_PORT -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no \
+          "$SSH_USER@$SSH_HOST" \
+          "cd ~/domains/powerdatainc.com/public_html && wp litespeed-purge all"; then
+          echo "LiteSpeed Cache purged."
+        else
+          echo "::warning::Couldn't purge LiteSpeed Cache. Purge it in WP Admin (LiteSpeed → Purge All)."
+        fi

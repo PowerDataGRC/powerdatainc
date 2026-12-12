@@ -96,7 +96,7 @@ function pd_article_body() {
 	<?php endif; ?>
 
 	<!-- ░░ ARTICLE BODY ░░ -->
-	<section class="pd-section-tight" style="background:var(--surface);">
+	<section class="pd-section-tight pd-article-body" style="background:var(--surface);">
 		<div class="pd-wrap">
 			<div class="pd-article-content-col">
 

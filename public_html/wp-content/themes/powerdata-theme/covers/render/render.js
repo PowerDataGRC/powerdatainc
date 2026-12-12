@@ -40,20 +40,27 @@ function altText(cat) {
 		// Hero — full state (kicker + subhead visible)
 		const heroPng = await cover.screenshot();
 		const heroFile = `${cat.slug}-01.webp`;
-		await sharp(heroPng).resize(1600, 900).webp({ quality: 82 }).toFile(path.join(COVERS_DIR, heroFile));
+		await sharp(heroPng).resize(1600, 640).webp({ quality: 82 }).toFile(path.join(COVERS_DIR, heroFile));
 
-		// Social share (og:image) — LinkedIn/Facebook crop to 1.91:1, which
-		// would cut the subhead off a 16:9 image. Re-lay the same cover out at
-		// 1600×836 (1.91:1; the flex column absorbs the shorter height), then
-		// scale to 1200×627. PNG, since not every scraper accepts WebP.
-		await page.evaluate(() => { document.getElementById('cover').style.height = '836px'; });
+		// Social share (og:image) — LinkedIn/Facebook show 1.91:1. Re-lay the
+		// same cover out at 1600×836 (the flex column absorbs the extra
+		// height), then scale to 1200×627. PNG, since not every scraper
+		// accepts WebP. The hero itself is a shorter 1600×640 (5:2) banner.
+		await page.evaluate(() => {
+			const c = document.getElementById('cover');
+			c.style.height = '836px';
+			c.classList.add('tall');
+		});
 		const ogPng = await cover.screenshot();
 		const ogFile = `${cat.slug}-01-og.png`;
 		await sharp(ogPng).resize(1200, 627).png({ compressionLevel: 9 }).toFile(path.join(COVERS_DIR, ogFile));
-		await page.evaluate(() => { document.getElementById('cover').style.height = '900px'; });
 
-		// Thumb — headline-only state
-		await page.evaluate(() => document.getElementById('cover').classList.add('thumb'));
+		// Thumb — headline-only state, 16:9 for article cards
+		await page.evaluate(() => {
+			const c = document.getElementById('cover');
+			c.style.height = '900px';
+			c.classList.add('thumb');
+		});
 		const thumbPng = await cover.screenshot();
 		const thumbFile = `${cat.slug}-01-thumb.webp`;
 		await sharp(thumbPng).resize(800, 450).webp({ quality: 80 }).toFile(path.join(COVERS_DIR, thumbFile));

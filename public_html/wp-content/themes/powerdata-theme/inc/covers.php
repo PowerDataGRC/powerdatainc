@@ -7,7 +7,7 @@
  */
 
 add_action( 'after_setup_theme', function () {
-	add_image_size( 'pd-article-hero', 1600, 900, true );
+	add_image_size( 'pd-article-hero', 1600, 640, true ); // 5:2 banner (issue #39)
 	add_image_size( 'pd-article-thumb', 800, 450, true );
 } );
 
@@ -64,7 +64,7 @@ function pd_default_cover( $html, $post_id, $thumb_id, $size, $attr ) {
 		'<img src="%s" width="%d" height="%d"%s />',
 		esc_url( $url ),
 		$is_thumb ? 800 : 1600,
-		$is_thumb ? 450 : 900,
+		$is_thumb ? 450 : 640,
 		$attr_html
 	);
 }

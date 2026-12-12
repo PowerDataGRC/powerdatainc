@@ -35,8 +35,8 @@ gh pr create --base main --fill          # or open the PR on GitHub
 Then:
 
 1. **Merge the pull request** on GitHub.
-2. **Watch the deploy:** GitHub → **Actions** → "Deploy to Hostinger". Its last step, "Verify theme version on server", prints the version that's now live.
-3. **Clear the cache:** in WP Admin's top bar, hover the **LiteSpeed** icon → **Purge All** (or **LiteSpeed Cache → Toolbox → Purge All**), or over SSH from `~/domains/powerdatainc.com/public_html`: `wp litespeed-purge all`.
+2. **Watch the deploy:** GitHub → **Actions** → "Deploy to Hostinger". The step "Verify theme version on server" prints the version that's now live, and the last step, "Purge LiteSpeed Cache", clears the page cache.
+3. **If the purge step shows a warning,** clear the cache yourself: in WP Admin's top bar, hover the **LiteSpeed** icon → **Purge All** (or **LiteSpeed Cache → Toolbox → Purge All**), or over SSH from `~/domains/powerdatainc.com/public_html`: `wp litespeed-purge all`. Without a purge, visitors keep getting cached pages from before the deploy.
 4. **Check the site** in a private browser window. Your normal window may show old cached files.
 
 ### Bump the theme version when CSS or JS changes
@@ -233,6 +233,18 @@ Articles (posts) show approved comments and a "Join the discussion" form under t
 - Logged-in users skip the check.
 - It uses the same `CF_TURNSTILE_SITE_KEY` / `CF_TURNSTILE_SECRET_KEY` in `wp-config.php` as the contact forms. If those are missing, **every** visitor comment is refused, and admins see a warning on the form.
 
+**What the server checks** (`powerdata_verify_turnstile()` in `functions.php`; the same for comments, the contact form and the enrollment form). A Turnstile token passes only when Cloudflare confirms it **and**:
+- it came from the right form: each widget has an action (`comment`, `contact` or `enroll`) and the server requires the matching one. A shortcode placed by hand must say which, e.g. `[pd_turnstile action="contact"]`;
+- it was issued on this site's own address (`powerdatainc.com` or `www.powerdatainc.com`; staging accepts only its own). To allow other hostnames, add `define( 'CF_TURNSTILE_HOSTNAMES', 'powerdatainc.com,www.powerdatainc.com' );` to `wp-config.php`. That list then replaces the default. Never list `localhost` on production;
+- it hasn't been used before. Each token works once.
+
+**Changing the Turnstile keys:** create or edit the widget in the Cloudflare dashboard (Turnstile), with this site's hostnames in its domain list. Put the site key and secret in `wp-config.php` on the server (and locally, if you test locally), then purge the cache. To check a secret without exposing it, run this from the folder holding `wp-config.php`. "Secret OK" means Cloudflare accepted the secret and only refused the dummy token, as intended:
+```bash
+php -r 'preg_match("/CF_TURNSTILE_SECRET_KEY.\s*,\s*.([^\x27\"]+)/", file_get_contents("wp-config.php"), $m); echo http_build_query(["secret"=>$m[1], "response"=>"XXXX.DUMMY.TOKEN.XXXX"]);' \
+  | curl -s https://challenges.cloudflare.com/turnstile/v0/siteverify --data-binary @- \
+  | grep -q '"invalid-input-response"' && echo "Secret OK" || echo "Secret NOT accepted"
+```
+
 **Moderating:** WP Admin → **Comments**. New comments wait there until you approve them.
 
 **Recommended Discussion settings** (WP Admin → **Settings → Discussion**; these are stored in WordPress, not the theme):
@@ -266,6 +278,10 @@ Run after the deploy, and after purging LiteSpeed Cache. Use the article "The va
 | 9 | Replies work | Logged out, click **Reply** under an approved comment, complete the check, post | The form moves under that comment, the check runs again, and the reply saves as Pending under it |
 | 10 | Phone layout | Repeat test 1 on a phone, or a narrow browser window | Form fits the screen; no sideways scrolling |
 | 11 | Spam stays out | Check WP Admin → Comments over the following week | No new bot comments in Pending |
+| 12 | Contact form still sends | Home page → Let's Talk form, in a private window: fill in, let the check finish, send | "Thanks — we'll be in touch…", and the email arrives |
+| 13 | Retry after an error works | On the same form, send once with the Email field empty (the form refuses), fix it, send again | The Turnstile check runs again by itself after the first attempt, and the second attempt sends |
+| 14 | Enrollment form still sends | Training page → enrollment form, as in test 12 | Success message, and the email arrives |
+| 15 | Offer page form | Cyber Insurance Readiness page → question form, as in test 12 | Success message, and the email arrives with "Topic: Cyber Insurance Readiness Review" |
 
 Delete the test comments from tests 3, 8 and 9 afterwards.
 
@@ -273,6 +289,6 @@ Delete the test comments from tests 3, 8 and 9 afterwards.
 
 1. **Is it on `main`?** On GitHub, check that the commit appears on the `main` branch. If it was pushed after its PR merged, open a new PR from that branch.
 2. **Did the deploy succeed?** GitHub → Actions → "Deploy to Hostinger" should show a green check for that commit.
-3. **Did the cache clear?** Purge LiteSpeed Cache and check in a private window.
+3. **Did the cache clear?** Check that the deploy's "Purge LiteSpeed Cache" step didn't warn. To be sure, purge LiteSpeed Cache and check in a private window. `curl -sI URL | grep -i x-litespeed-cache` shows `hit` when a page came from the cache.
 4. **Styles or scripts unchanged?** The theme version wasn't bumped (see above).
 5. **Content change (WP Admin) missing?** Theme deploys never change database content. Check you edited production's WP Admin, not staging's.

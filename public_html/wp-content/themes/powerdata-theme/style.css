@@ -5,7 +5,7 @@ Description:       PowerData Solutions Genesis child theme. Replaces Altitude Pr
 Author:            PowerData Solutions Inc.
 Author URI:        https://powerdatainc.com
 Template:          genesis
-Version:           1.2.8
+Version:           1.2.9
 Tags:              genesis, essential-blocks, gutenberg, small-business
 License:           Private
 Text Domain:       powerdata-theme
@@ -1107,7 +1107,7 @@ h1, h2, h3, h4, h5, h6 {
 /* Featured image */
 .pd-article-featured-image {
   background: var(--surface);
-  padding-bottom: clamp(32px, 4vw, 56px);
+  padding-bottom: 0;
 }
 .pd-article-img {
   width: 100%;
@@ -1115,10 +1115,13 @@ h1, h2, h3, h4, h5, h6 {
   height: auto;
   margin-inline: auto;
   border-radius: var(--radius-lg);
-  aspect-ratio: 16 / 9; /* matches the 1600x900 covers so their bottom text isn't cropped */
+  aspect-ratio: 5 / 2; /* matches the 1600x640 covers so their bottom text isn't cropped */
   object-fit: cover;
   display: block;
 }
+
+/* Article body right under the cover: one modest gap, not two stacked paddings */
+.pd-article-featured-image + .pd-article-body { padding-top: clamp(28px, 3.5vw, 40px); }
 
 /* Content column — narrow for readability */
 .pd-article-content-col {
