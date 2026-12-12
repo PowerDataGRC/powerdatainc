@@ -5,7 +5,7 @@ Description:       PowerData Solutions Genesis child theme. Replaces Altitude Pr
 Author:            PowerData Solutions Inc.
 Author URI:        https://powerdatainc.com
 Template:          genesis
-Version:           1.2.7
+Version:           1.2.8
 Tags:              genesis, essential-blocks, gutenberg, small-business
 License:           Private
 Text Domain:       powerdata-theme
@@ -1341,6 +1341,40 @@ h1, h2, h3, h4, h5, h6 {
 @media (min-width: 700px) {
   .pd-article-cta-actions { align-items: flex-start; }
 }
+
+/* ============================================================
+   30b. ARTICLE COMMENTS  (comments.php, inc/comments.php)
+   ============================================================ */
+.pd-comments { margin-top: 56px; padding-top: 40px; border-top: 1px solid var(--line); }
+.pd-comments-title,
+.pd-comments-reply-title { font-size: clamp(22px, 2.4vw, 28px); letter-spacing: -.015em; margin: 0 0 20px; }
+.pd-comments-reply-title small { display: block; margin-top: 6px; font-family: var(--font-body); font-size: 14px; font-weight: 500; }
+.pd-comments-reply-title small a { color: var(--accent-deep); }
+.pd-comments-note { color: var(--muted); font-size: 14.5px; margin: 0 0 18px; }
+
+.pd-comment-list,
+.pd-comment-list .children { list-style: none; margin: 0; padding: 0; }
+.pd-comment-list { margin-bottom: 40px; }
+.pd-comment-list .children { margin-left: clamp(16px, 4vw, 44px); padding-left: 16px; border-left: 2px solid var(--line); }
+.pd-comment-list .comment-body { padding: 18px 0; border-bottom: 1px solid var(--line); }
+.pd-comment-list .comment-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 8px; font-size: 14px; color: var(--muted); }
+.pd-comment-list .comment-author { display: flex; align-items: center; gap: 10px; color: var(--ink); }
+.pd-comment-list .comment-author .avatar { border-radius: 50%; }
+.pd-comment-list .comment-author .says { display: none; }
+.pd-comment-list .comment-metadata a { color: var(--muted); }
+.pd-comment-list .comment-awaiting-moderation { display: block; margin-top: 6px; color: var(--amber); font-size: 13.5px; }
+.pd-comment-list .comment-content { color: var(--ink-soft); font-size: 16px; line-height: 1.6; }
+.pd-comment-list .comment-content p { margin: 0 0 10px; }
+.pd-comment-list .reply a { font-size: 14px; font-weight: 600; color: var(--accent-deep); }
+
+.pd-comment-form { display: grid; gap: 14px; max-width: 680px; }
+.pd-comment-form p { margin: 0; }
+.pd-comment-form label { display: block; margin-bottom: 6px; }
+.pd-comment-form .comment-form-cookies-consent { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--ink-soft); }
+.pd-comment-form .comment-form-cookies-consent input { margin-top: 3px; width: auto; }
+.pd-comment-form .comment-form-cookies-consent label { margin: 0; font-weight: 400; }
+.pd-comment-form .form-submit { margin-top: 4px; }
+.pd-comment-turnstile:empty { display: none; }
 
 /* ============================================================
    31. PROJECT TEMPLATE  (page-project.php)

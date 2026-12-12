@@ -222,6 +222,53 @@ See `powerdata-theme/covers/DEVELOPERS.md`.
 
 ---
 
+## Comments and spam protection
+
+Articles (posts) show approved comments and a "Join the discussion" form under the author bio. Pages (Home, Consulting, and so on) don't have comments.
+
+**How spam is blocked** (`powerdata-theme/inc/comments.php`):
+- Visitors who aren't logged in complete a Cloudflare Turnstile check above the "Post comment" button.
+- The server verifies that check for **every** new comment before saving it. That also stops bots posting straight to `wp-comments-post.php` without loading the form, which is how spam got in before.
+- Pingbacks and trackbacks can't pass the check, so they're refused.
+- Logged-in users skip the check.
+- It uses the same `CF_TURNSTILE_SITE_KEY` / `CF_TURNSTILE_SECRET_KEY` in `wp-config.php` as the contact forms. If those are missing, **every** visitor comment is refused, and admins see a warning on the form.
+
+**Moderating:** WP Admin → **Comments**. New comments wait there until you approve them.
+
+**Recommended Discussion settings** (WP Admin → **Settings → Discussion**; these are stored in WordPress, not the theme):
+- ✔ Comment must be manually approved
+- ✔ Comment author must fill out name and email
+- ☐ Allow link notifications from other blogs (pingbacks and trackbacks) on new posts. Turn this off; the theme refuses them anyway.
+
+**Clearing spam that arrived before the fix** (over SSH, from `~/domains/powerdatainc.com/public_html`):
+```bash
+wp comment list --status=hold --fields=comment_ID,comment_author,comment_date,comment_content --format=table   # review first
+wp comment spam $(wp comment list --status=hold --format=ids)      # mark them all as spam
+wp comment delete $(wp comment list --status=spam --format=ids) --force   # then empty the spam folder
+```
+Only run the last two if the review shows nothing real is waiting.
+
+### Test procedure
+
+Run after the deploy, and after purging LiteSpeed Cache. Use the article "The value of a BAA" (post ID 262), or look up any article's ID with
+`curl -s "https://powerdatainc.com/wp-json/wp/v2/posts?slug=SLUG&_fields=id"`.
+
+| # | Test | Steps | Expected |
+|---|---|---|---|
+| 1 | Form shows on articles | Open an article in a **private** window and scroll past the author bio | "Join the discussion" with Comment, Name and Email fields (no Website), a Turnstile check, and "Post comment" |
+| 2 | No comments on pages | Open Home, Consulting, the Cyber Insurance page | No comment form |
+| 3 | A real comment goes through | In the private window, fill in the form, let the Turnstile check finish, click **Post comment** | The page reloads at your comment, marked "Your comment is awaiting moderation". It shows in WP Admin → Comments as **Pending**. Approve it, and it appears for everyone |
+| 4 | Comment without the check is refused | Fill in the form and click **Post comment** before the check finishes. If it finishes too quickly, block `challenges.cloudflare.com` in the browser's DevTools (Network → Block request domain) and reload | A "Comment not posted" page with a link back. Nothing new in Comments |
+| 5 | A bot posting directly is refused | From a terminal: `curl -s -o /dev/null -w "%{http_code}\n" https://powerdatainc.com/wp-comments-post.php --data-urlencode "comment_post_ID=262" --data-urlencode "author=Bot Test" --data-urlencode "email=bot@example.com" --data-urlencode "comment=bot test"` | `403`. Nothing new in Comments |
+| 6 | A fake token is refused | Repeat test 5, adding `--data-urlencode "cf-turnstile-response=XXXX.DUMMY.TOKEN.XXXX"` | `403`. Nothing new in Comments |
+| 7 | Trackbacks are refused | `curl -s -o /dev/null -w "%{http_code}\n" "https://powerdatainc.com/wp-trackback.php?p=262" --data-urlencode "url=https://example.com" --data-urlencode "title=t" --data-urlencode "blog_name=b" --data-urlencode "excerpt=e"` | `403`, or `200` if pingbacks are already off for that article (WordPress then answers "trackbacks are closed" itself). Either way, nothing new in Comments |
+| 8 | Logged-in users skip the check | Log in to WP Admin, open the same article | No Turnstile check on the form; your comment saves |
+| 9 | Replies work | Logged out, click **Reply** under an approved comment, complete the check, post | The form moves under that comment, the check runs again, and the reply saves as Pending under it |
+| 10 | Phone layout | Repeat test 1 on a phone, or a narrow browser window | Form fits the screen; no sideways scrolling |
+| 11 | Spam stays out | Check WP Admin → Comments over the following week | No new bot comments in Pending |
+
+Delete the test comments from tests 3, 8 and 9 afterwards.
+
 ## If a change doesn't show up
 
 1. **Is it on `main`?** On GitHub, check that the commit appears on the `main` branch. If it was pushed after its PR merged, open a new PR from that branch.
