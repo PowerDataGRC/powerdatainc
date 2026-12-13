@@ -30,7 +30,7 @@ jobs:
       run: |
         ssh -p $SSH_PORT -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no \
           "$SSH_USER@$SSH_HOST" \
-          "mkdir -p ~/domains/powerdatainc.com/public_html/staging/wp-content/themes/powerdata-theme ~/domains/powerdatainc.com/public_html/staging/portal"
+          "mkdir -p ~/domains/powerdatainc.com/public_html/staging/wp-content/themes/powerdata-theme ~/domains/powerdatainc.com/public_html/staging/portal ~/domains/powerdatainc.com/public_html/staging/wp-content/mu-plugins"
 
     - name: Sync theme
       env:
@@ -74,3 +74,17 @@ jobs:
           -e "ssh -p $SSH_PORT -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" \
           public_html/.htaccess \
           "$SSH_USER@$SSH_HOST:~/domains/powerdatainc.com/public_html/staging/.htaccess"
+
+    # The must-use plugin the powerdata-marketing publisher needs (its record 0027;
+    # this repo is the source). Copies the one file: no --delete, so any other
+    # must-use plugins on the server stay as they are.
+    - name: Sync must-use plugin
+      env:
+        SSH_USER: ${{ secrets.HOSTINGER_USER }}
+        SSH_HOST: ${{ secrets.HOSTINGER_HOST }}
+        SSH_PORT: ${{ secrets.HOSTINGER_PORT }}
+      run: |
+        rsync -az --checksum \
+          -e "ssh -p $SSH_PORT -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" \
+          public_html/wp-content/mu-plugins/rest-application-passwords.php \
+          "$SSH_USER@$SSH_HOST:~/domains/powerdatainc.com/public_html/staging/wp-content/mu-plugins/rest-application-passwords.php"
