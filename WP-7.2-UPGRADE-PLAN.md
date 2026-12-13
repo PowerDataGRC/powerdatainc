@@ -6,7 +6,8 @@
 |---|---|
 | Plugin review (section 3). Genesis Simple Edits, Easy Google Fonts and MonsterInsights removed from the live site by the owner | Apply the rebuilt article on the live site, then retire Genesis Blocks and The Icon Block (section 3a) |
 | The one article that used Genesis Blocks / The Icon Block rebuilt with core blocks (this PR) | Local rehearsal (section 5). Needs the permissions in section 5a and a data export from you |
-| Questions for powerdata-marketing answered in [powerdata-marketing#108][q108] (section 4) | Set the publisher account's email (section 4, item 4) |
+| Questions for powerdata-marketing answered in [powerdata-marketing#108][q108] and [#109][p109] (section 4) | Decide whether the `.git` markers you created stay until the upgrade is done (section 4, item 2) |
+| The publisher's must-use plugin now deploys from this repo to both sites ([#42][pr42]) | Merge #42, then run Test B on both sites |
 
 ## 1. Where things stand
 
@@ -27,8 +28,8 @@ From the [7.2 release][release], the [December developer roundup][devnews] and [
 | 7.2 change | Effect on this site |
 |---|---|
 | Application password data passed to create/update hooks is now unslashed | **None expected.** The marketing must-use plugin only uses `application_password_is_api_request`, which hasn't changed. Test B after the upgrade confirms it |
-| New email to the user whenever an application password is created | Goes to the publisher account's email address. Point it at `admin@powerdatainc.com` (section 4, item 4) |
-| A `.git` **file or folder** in the site folder or any folder above it marks the site as a version-control checkout, which **turns off automatic updates** | No `.git` was found in `~`, `~/domains/powerdatainc.com`, `public_html` or `public_html/staging` ([#108][q108]). Confirm with WordPress's own check (section 4, item 2) |
+| New email to the user whenever an application password is created | Goes to the publisher account's email address, which is already the owner's mailbox. No change needed (section 4, item 4) |
+| A `.git` **file or folder** in the site folder or any folder above it marks the site as a version-control checkout, which **turns off automatic updates** | **Applies now:** on 2026-12-13 the owner created `.git` markers in `public_html` and `public_html/staging`. Until they're removed, neither site updates anything by itself: not core, plugins, themes or translations. See section 4, item 2 |
 | `WP_DEBUG` defaults to on when the environment type is `local` | Local test site only: expect PHP notices. `WP_DEBUG_DISPLAY` is set to false there |
 | Script compression constants removed; `load-scripts.php` / `load-styles.php` deprecated | None for visitors. The admin area loads scripts individually |
 | "Howdy" moved into the user menu; Appearance → Add Theme restored | Admin-only, cosmetic |
@@ -75,10 +76,10 @@ Removing Genesis Blocks also removes one of the stylesheets that load on every p
 
 | # | Question | Answer and decision | Action |
 |---|---|---|---|
-| 1 | Is the `Authorization` header rule needed in `.htaccess`? | **No.** Hostinger's LiteSpeed passes the header to PHP by itself; Test B passes with the repo's `.htaccess`, which every deploy writes. The must-use plugin is what matters on this host. **Owner accepted:** the repo's `.htaccess` stays as it is, so the deploy keeps it intact through the upgrade. | Follow-up PR in **powerdata-marketing**: WORDPRESS-SETUP.md §2 says Hostinger needs no rule. Not needed for the upgrade |
-| 2 | Is there a `.git` that would stop automatic updates? | `ls` found none in `~`, `~/domains/powerdatainc.com`, `public_html` or `public_html/staging`. WordPress's own check failed because the class wasn't loaded. The corrected command below loads it first | **You:** run the command below in `public_html` and in `public_html/staging`; expect `bool(false)` |
-| 3 | Which server files does the publisher need? | Only `wp-content/mu-plugins/rest-application-passwords.php`. 7.2 keeps the filter it uses. **Production has it; staging doesn't.** Neither deploy copies `mu-plugins`, so production's copy was placed by hand. The owner acknowledged keeping a copy in this repo later; for now powerdata-marketing stays the source | Not needed for the upgrade. Never add `mu-plugins` to an rsync with `--delete` |
-| 4 | Who receives the new 7.2 email about application passwords? | The publisher is an **Author-role** account (the `WP_USER` secret). **Owner decided:** the email goes to `admin@powerdatainc.com` | **You:** set that account's email to `admin@powerdatainc.com` in WP Admin → Users. Follow-up in **powerdata-marketing**: record the decision in `docs/decisions/README.md` |
+| 1 | Is the `Authorization` header rule needed in `.htaccess`? | **No.** Hostinger's LiteSpeed passes the header to PHP by itself; Test B passes with the repo's `.htaccess`, which every deploy writes. The must-use plugin is what matters on this host. **Owner accepted:** the repo's `.htaccess` stays as it is, so the deploy keeps it intact through the upgrade. | ✔ Done: [powerdata-marketing#109][p109] (record 0027) says Hostinger needs no rule |
+| 2 | Is there a `.git` that would stop automatic updates? | `ls` found none at first. On 2026-12-13 the owner **created `.git` markers** in `public_html` and `public_html/staging`. WordPress checks the site folder and every folder above it, so each marker turns off all automatic updates for its site. That can be useful during the upgrade, because nothing updates behind the rehearsal's back. Left in place, the sites also miss security releases | **You:** keep them until the upgrade is done, then delete both (section 7, step 8), or delete them now. The command below prints `bool(true)` while a marker is there and `bool(false)` once it's gone |
+| 3 | Which server files does the publisher need? | Only `wp-content/mu-plugins/rest-application-passwords.php`. 7.2 keeps the filter it uses. **Owner decided** ([#109][p109], record 0027): **this repo is its source.** [#42][pr42] adds it unchanged, and both deploys copy that one file, which also gives staging its first copy | Merge #42, then run Test B on production, and on staging after its next deploy; both should answer `invalid_username`. powerdata-marketing then deletes its copy. Never sync `mu-plugins` with `--delete`: Hostinger keeps its own must-use plugins there |
+| 4 | Who receives the new 7.2 email about application passwords? | The publisher is an **Author-role** account (the `WP_USER` secret). **Owner confirmed:** its email address is already the owner's mailbox, so the email reaches the owner | None. ✔ Recorded in powerdata-marketing ([#109][p109], record 0027) |
 | 5 | Can publishing be tested on staging? | Not with a dry run, and not through `publish.yml` as it is. Staging also lacks the must-use plugin and a publisher user. **Owner deferred this.** | None now. The upgrade is verified on production with Test B, which needs no secrets |
 | 6 | Is anything due to publish during the upgrade? | No. Daily publishing is off (`SCHEDULED_PUBLISH` unset). No article in the repo has a future date. Draft post 272 (`incident-learning-electric-utilities`) waits, and nothing publishes it automatically | Don't start a manual Publish run during the upgrade window. Check WP Admin → Posts → **Scheduled** for anything scheduled directly in WordPress |
 
@@ -196,18 +197,18 @@ Then delete both files from the server (`rm ~/pd-export.sql ~/pd-export-files.tg
    wp db import ~/backups/pre-7.2-YYYY-MM-DD.sql
    wp litespeed-purge all
    ```
-8. **Afterwards:** stop tracking the stale core copy in this repo (`git rm -r --cached public_html/wp-admin public_html/wp-includes` plus the root core files), since the deploy never uses it.
+8. **Afterwards:** delete the `.git` markers in `public_html` and `public_html/staging` (`rm -rf public_html/.git public_html/staging/.git` from `~/domains/powerdatainc.com`; check first that each is the empty marker you made, not a real repository), so automatic security updates resume. Then stop tracking the stale core copy in this repo (`git rm -r --cached public_html/wp-admin public_html/wp-includes` plus the root core files), since the deploy never uses it.
 
 ## 8. Order of work
 
-1. ✔ Plugin review; three unused plugins removed; marketing questions answered ([#108][q108]).
+1. ✔ Plugin review; three unused plugins removed; marketing questions answered ([#108][q108]) and recorded ([#109][p109]).
 2. **This PR:** merge, then run section 3a (article rebuild, then retire both plugins).
 3. Grant the permissions in 5a, and run the export in 5b.
 4. Local rehearsal (5c), with the results recorded here.
 5. Production upgrade (section 7).
 6. Follow-ups that don't block the upgrade:
-   - WORDPRESS-SETUP.md §2 and the email decision record (powerdata-marketing);
-   - a copy of the must-use plugin in this repo;
+   - merge [#42][pr42] (the must-use plugin), then run Test B on both sites;
+   - the `.git` markers: delete both once the upgrade is done (section 4, item 2);
    - untracking the core copy;
    - the page-speed fixes (#41), if they haven't been merged by then.
 
@@ -217,7 +218,7 @@ Each was done only if it didn't conflict with this repo or with powerdata-market
 
 | Request | Decision | Why |
 |---|---|---|
-| Add the Hostinger MCP server to the editor and connect it | **Added**: the hosted server `https://mcp.hostinger.com`, at Claude Code user scope. **Connecting is yours:** in the editor, run `/mcp` → **hostinger** → Authenticate, and approve in the browser | Config lives outside both repos, and sign-in is OAuth, so no token is stored anywhere. Once connected, it can also help the upgrade: backups, WordPress version, LiteSpeed purge |
+| Add the Hostinger MCP server to the editor and connect it | **Added and connected** (the owner signed in on 2026-12-13): the hosted server `https://mcp.hostinger.com`, at Claude Code user scope. Its tools load in Claude Code sessions started after the sign-in | Config lives outside both repos, and sign-in is OAuth, so no token is stored anywhere. Once connected, it can also help the upgrade: backups, WordPress version, LiteSpeed purge |
 | Turn on the website's AI option, then update pages and content | **Deferred until after the upgrade** | (1) The option belongs to the **Hostinger Tools** plugin, which would mean one more plugin to bring in and test on 7.2 while plugins are being retired. (2) Its `llms.txt` feature would compete with the one AIOSEO already serves. (3) Page bodies are kept in this repo (`page-*-blocks.html`) and articles in powerdata-marketing, so content edited in WordPress by an AI tool would drift from both. (4) The changes haven't been described yet. When they are, they go into the repo's block files (as the Cyber Insurance page did), or into powerdata-marketing for articles |
 | Page speed test, mobile and desktop, and fix the biggest issues | **Test run; fixes in #41**, which can merge before or after the upgrade. Mobile Total Blocking Time (~280 ms) was the only metric outside "good": the fonts are now self-hosted, and duplicate stylesheet loads removed, bringing it to ~35 ms | Theme-only; no conflict with either repo, and nothing depends on the WordPress version. The full measurements are in #41 |
 | No secrets in code | Followed: nothing in this PR or the speed PR holds a secret. The local site's database passwords are generated into `~/.config/powerdatainc/local-wp/.env`, outside the repo | |
@@ -225,6 +226,8 @@ Each was done only if it didn't conflict with this repo or with powerdata-market
 **Settings only you can change in hPanel:** none are required for the upgrade. Optional: PHP 8.4 (Websites → Advanced → PHP Configuration), which 7.2 recommends. Change it after the upgrade, not at the same time, so a problem can be traced to one change.
 
 [q108]: https://github.com/PowerDataInc/powerdata-marketing/issues/108
+[p109]: https://github.com/PowerDataInc/powerdata-marketing/pull/109
+[pr42]: https://github.com/PowerDataGRC/powerdatainc/pull/42
 [release]: https://wordpress.org/news/2026/12/vince/
 [hosting]: https://make.wordpress.org/hosting/handbook/compatibility/version/7-2/
 [devnews]: https://developer.wordpress.org/news/2026/12/whats-new-for-developers-december-2026/
