@@ -30,3 +30,7 @@ backup_*.zip
 public_html/wp-content/updraft/
 *.zip
 *.mp4
+
+# Plugins are installed in WP Admin on the server; the deploy never copies them.
+public_html/wp-content/plugins/*
+!public_html/wp-content/plugins/index.php
