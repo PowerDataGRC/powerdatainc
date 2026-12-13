@@ -209,8 +209,7 @@ Then delete both files from the server (`rm ~/pd-export.sql ~/pd-export-files.tg
 6. Follow-ups that don't block the upgrade:
    - merge [#42][pr42] (the must-use plugin), then run Test B on both sites;
    - the `.git` markers: delete both once the upgrade is done (section 4, item 2);
-   - untracking the core copy;
-   - the page-speed fixes (#41), if they haven't been merged by then.
+   - untracking the core copy.
 
 ## 9. Other requests from 2026-12-13: what was done, and what was deferred
 
@@ -220,7 +219,7 @@ Each was done only if it didn't conflict with this repo or with powerdata-market
 |---|---|---|
 | Add the Hostinger MCP server to the editor and connect it | **Added and connected** (the owner signed in on 2026-12-13): the hosted server `https://mcp.hostinger.com`, at Claude Code user scope. Its tools load in Claude Code sessions started after the sign-in | Config lives outside both repos, and sign-in is OAuth, so no token is stored anywhere. Once connected, it can also help the upgrade: backups, WordPress version, LiteSpeed purge |
 | Turn on the website's AI option, then update pages and content | **Deferred until after the upgrade** | (1) The option belongs to the **Hostinger Tools** plugin, which would mean one more plugin to bring in and test on 7.2 while plugins are being retired. (2) Its `llms.txt` feature would compete with the one AIOSEO already serves. (3) Page bodies are kept in this repo (`page-*-blocks.html`) and articles in powerdata-marketing, so content edited in WordPress by an AI tool would drift from both. (4) The changes haven't been described yet. When they are, they go into the repo's block files (as the Cyber Insurance page did), or into powerdata-marketing for articles |
-| Page speed test, mobile and desktop, and fix the biggest issues | **Test run; fixes in #41**, which can merge before or after the upgrade. Mobile Total Blocking Time (~280 ms) was the only metric outside "good": the fonts are now self-hosted, and duplicate stylesheet loads removed, bringing it to ~35 ms | Theme-only; no conflict with either repo, and nothing depends on the WordPress version. The full measurements are in #41 |
+| Page speed test, mobile and desktop, and fix the biggest issues | **Test run; fixes in #41**, merged into this PR, so they go live with it (theme 1.3.1). Mobile Total Blocking Time (~280 ms) was the only metric outside "good": the fonts are now self-hosted, and duplicate stylesheet loads removed, bringing it to ~35 ms | Theme-only; no conflict with either repo, and nothing depends on the WordPress version. The full measurements are in #41 |
 | No secrets in code | Followed: nothing in this PR or the speed PR holds a secret. The local site's database passwords are generated into `~/.config/powerdatainc/local-wp/.env`, outside the repo | |
 
 **Settings only you can change in hPanel:** none are required for the upgrade. Optional: PHP 8.4 (Websites → Advanced → PHP Configuration), which 7.2 recommends. Change it after the upgrade, not at the same time, so a problem can be traced to one change.
