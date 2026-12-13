@@ -1,14 +1,15 @@
 # Plan: upgrade powerdatainc.com to WordPress 7.2 (issue #34)
 
-**Status (2026-12-13):** preparation in progress; the live site is ready for the rehearsal. Nothing on the server has been upgraded yet (WordPress 7.1.5).
+**Status (2026-12-13):** the local rehearsal passed (section 10). Production is ready to upgrade from 7.1.5 to 7.2 (section 7).
 
-| Done | Still to do before the upgrade |
+| Done | Still to do |
 |---|---|
-| Plugin review (section 3). Genesis Simple Edits, Easy Google Fonts and MonsterInsights removed from the live site by the owner | Export production (section 5b, with the `exec` workaround) |
-| Article rebuilt with core blocks ([#36][pr36]) and applied on the live site; Genesis Blocks and The Icon Block **deactivated**. Checked 2026-12-13: the script finds no content using either plugin, and neither name appears in the page source | Local rehearsal (section 5c) |
-| Questions for powerdata-marketing answered in [powerdata-marketing#108][q108] and recorded in [#109][p109] (section 4) | Delete both deactivated plugins after a few quiet days (section 3a, step 5) |
-| The publisher's must-use plugin deploys from this repo ([#42][pr42]). Test B passes on production | Test B on staging after its next deploy |
+| Plugin review (section 3). Genesis Simple Edits, Easy Google Fonts and MonsterInsights removed from the live site by the owner | **Production upgrade (section 7)** |
+| Article rebuilt with core blocks ([#36][pr36]) and applied on the live site; Genesis Blocks and The Icon Block **deactivated**. The script finds no content using either plugin, and neither name appears in the page source | Delete both deactivated plugins after a few quiet days (section 3a, step 5) |
+| Questions for powerdata-marketing answered in [powerdata-marketing#108][q108] and recorded in [#109][p109] (section 4) | Test B on staging after its next deploy |
+| The publisher's must-use plugin deploys from this repo ([#42][pr42]). Test B passes on production | |
 | No `.git` in or above either site: WordPress's own check prints `bool(false)` on both | |
+| **Local rehearsal passed** (section 10): 41 of 41 checks pass on 7.1.5 and on 7.2; key pages are pixel-identical to production; the rollback works | |
 
 ## 1. Where things stand
 
@@ -100,8 +101,13 @@ Staging is several releases behind production, and refreshing it takes owner tim
 ~/.config/powerdatainc/local-wp/
   compose.yaml      WordPress 7.1.5 on PHP 8.3 (as production), MariaDB 11.4, WP-CLI
   .env              local-only database passwords, generated on first run
-  data/             production export from step 5b: database, plugins, mu-plugins, uploads
+  data/             production export from step 5b: database, plugins, mu-plugins, uploads, Genesis
+  local-mu/         local-only must-use plugin: catches mail, answers Turnstile for test tokens
+  checks.sh         the section 6 checklist as a script; prints PASS or FAIL per check
+  results-*.txt     output of each checks.sh run
 ```
+
+Remove all of it with `docker compose -f ~/.config/powerdatainc/local-wp/compose.yaml down -v`, then delete the folder.
 
 The theme is mounted read-only from this repo (`public_html/wp-content/themes`), so the rehearsal tests exactly what's on `main`.
 
@@ -131,9 +137,11 @@ To grant exactly these, add this to `.claude/settings.local.json` in this repo. 
 }
 ```
 
-Nothing else is needed: no `sudo` and no global installs. You also added `Bash(ssh pd-hostinger:*)` (2026-12-13), which lets Claude Code run commands on the server. It uses it for checks only, and asks before changing anything there. The local site listens only on `127.0.0.1:8080`.
+Nothing else is needed: no `sudo` and no global installs. You also added `Bash(ssh pd-hostinger:*)` (2026-12-13), which lets Claude Code run commands on the server. It uses it for checks only, and asks before changing anything there. The local site listens only on `127.0.0.1:8088` (8080 was taken on this computer).
 
-### 5b. Production export (you run this; it contains personal data)
+### 5b. Production export (contains personal data)
+
+**Done 2026-12-13 by Claude Code** over SSH, streamed straight to `~/.config/powerdatainc/local-wp/data/` (readable by you only), so no export file was ever written on the server: `ssh pd-hostinger 'cd … && php -d disable_functions= "$(command -v wp)" db export -' > data/pd-export.sql`, and the same with `tar czf -` for the files. The steps below are the manual equivalent.
 
 **Why plain `wp db export` fails on Hostinger:** the database commands run `mysqldump` through PHP's `exec()`, and Hostinger turns `exec()` off, so WP-CLI stops with `Call to undefined function exec()`. Command-line PHP lets you turn it back on for one command, without changing any server setting. The `wpx` shortcut below does that; it lasts only for the SSH session. Checked on production 2026-12-13 with a read-only query.
 
@@ -161,7 +169,7 @@ Then delete both files from the server (`rm ~/pd-export.sql ~/pd-export-files.tg
 
 ### 5c. What the rehearsal does
 
-1. **Set up the copy:** import the database, then `wp search-replace https://powerdatainc.com http://localhost:8080`.
+1. **Set up the copy:** import the database, then `wp search-replace https://powerdatainc.com http://localhost:8088`.
 2. **Local settings:** set `WP_ENVIRONMENT_TYPE` to `local` and the Turnstile keys to Cloudflare's test keys. Mail is caught, not sent.
 3. **Baseline:** run the checklist (section 6) on **7.1.5**.
 4. **Retire the plugins:** apply the article rebuild and deactivate Genesis Blocks and The Icon Block, as in 3a.
@@ -189,8 +197,8 @@ Then delete both files from the server (`rm ~/pd-export.sql ~/pd-export-files.tg
 ## 7. Upgrade instructions for production (after the rehearsal passes)
 
 1. **Pick a quiet time.** Tell anyone who edits content to stay out of WP Admin, and don't start a Publish run (section 4, item 6).
-2. **Back up:** run `wpx db export ~/backups/pre-7.2-$(date +%F).sql` (`wpx` is set up in 5b), and take a full backup in hPanel (Websites → Backups). Confirm the backup files aren't empty.
-3. **Update plugins first,** one at a time, checking the site between each. Each plugin's details should show **"Tested up to: 7.2"**.
+2. **Back up:** run `mkdir -p ~/backups && wpx db export ~/backups/pre-7.2-$(date +%F).sql` (`wpx` is set up in 5b), and take a full backup in hPanel (Websites → Backups). Confirm the backup files aren't empty.
+3. **Plugins:** none had an update on 2026-12-13. If one appears, update it first and check the site. AIOSEO, LiteSpeed Cache and Relevanssi say "Tested up to: 7.2". **Pods says 7.1**, but every Pods check passed on 7.2 in the rehearsal (subtitle, author bio, related articles, Pods admin).
 4. **Upgrade core:** WP Admin → Dashboard → Updates → "Update to version 7.2", or over SSH from `~/domains/powerdatainc.com/public_html`:
    ```bash
    wp core update --version=7.2
@@ -211,13 +219,14 @@ Then delete both files from the server (`rm ~/pd-export.sql ~/pd-export-files.tg
 
 1. ✔ Plugin review; three unused plugins removed; marketing questions answered ([#108][q108]) and recorded ([#109][p109]).
 2. ✔ [#36][pr36] merged; article rebuilt; Genesis Blocks and The Icon Block deactivated (section 3a).
-3. ✔ Permissions in 5a granted. **Next:** the export in 5b.
-4. Local rehearsal (5c), with the results recorded here.
-5. Production upgrade (section 7).
+3. ✔ Permissions in 5a granted; production exported (5b).
+4. ✔ Local rehearsal passed (section 10).
+5. **Next:** production upgrade (section 7).
 6. Follow-ups that don't block the upgrade:
    - Test B on staging after its next deploy (the must-use plugin, [#42][pr42]);
    - delete Genesis Blocks and The Icon Block (section 3a, step 5);
-   - untracking the core copy.
+   - untracking the core copy;
+   - the theme's deprecated `genesis_footer_creds_text` hook (section 10, finding 2).
 
 ## 9. Other requests from 2026-12-13: what was done, and what was deferred
 
@@ -231,6 +240,31 @@ Each was done only if it didn't conflict with this repo or with powerdata-market
 | No secrets in code | Followed: nothing in this PR or the speed PR holds a secret. The local site's database passwords are generated into `~/.config/powerdatainc/local-wp/.env`, outside the repo | |
 
 **Settings only you can change in hPanel:** none are required for the upgrade. Optional: PHP 8.4 (Websites → Advanced → PHP Configuration), which 7.2 recommends. Change it after the upgrade, not at the same time, so a problem can be traced to one change.
+
+## 10. Rehearsal results (2026-12-13)
+
+Local copy of production (database, plugins, must-use plugins, uploads, Genesis 3.6.2) with the theme from `main`, on the same PHP (8.3) as production. Run by Claude Code with `checks.sh`, which scripts the section 6 checklist.
+
+| Run | Result |
+|---|---|
+| Baseline, WordPress 7.1.5 | **41 / 41 pass** |
+| After `wp core update --version=7.2` and `wp core update-db` (db version 61833 → 64486; core checksums verify) | **41 / 41 pass**, identical to the baseline. No new PHP warnings, deprecations or notices |
+| Visual: Home, the rebuilt article, Consulting and Cyber Insurance Readiness, desktop (1350 px) and mobile (412 px), local 7.2 against live production | **Pixel-identical**, all 8 screenshots; same page heights |
+| Rollback (section 7, step 7): `wp core update --version=7.1.5 --force`, then import the pre-upgrade database | **Works:** back on 7.1.5 with 41 / 41 passing, then upgraded to 7.2 again |
+
+What the checks cover: 9 public pages; header and menu; no trace of the retired block plugins; the rebuilt article; Pods fields (subtitle, author bio, related articles); comments (a missing or wrong-action Turnstile token is rejected, a valid one accepted); contact and enrollment forms (mail caught locally, not sent); search (Relevanssi); SEO tags and sitemap (AIOSEO); site icons; the portal's login and admin entry pages; publisher Test B; 9 admin screens including the block editor on the rebuilt article, Pods, AIOSEO, LiteSpeed and Site Health; a media import; logged-in pages not publicly cached; PHP errors in `debug.log`.
+
+**Not covered locally** (check on production after the upgrade, step 6):
+- `/llms.txt`: production serves a static file that AIOSEO writes into the site folder, which the export doesn't include.
+- LiteSpeed's page cache: the local server is Apache, so only the plugin's admin screens and settings were tested.
+- Real Turnstile widgets and real mail: locally, test tokens and a mail catcher stand in for them.
+- Portal sign-in end to end: the portal's client database (`wp-content/pd-portal-files/`) isn't exported, on purpose.
+
+**Findings.** None blocks the upgrade; each was already there on 7.1.5:
+1. **Pods is "Tested up to: 7.1"** with no update available. Everything that uses Pods passed on 7.2.
+2. **Theme uses a deprecated Genesis hook,** `genesis_footer_creds_text` (deprecated since Genesis 3.1), logged on every page view. It still works; a small theme follow-up should move it to the replacement filter.
+3. **Early translation loading notices** from Pods and from this theme (`_load_textdomain_just_in_time`), both versions. Harmless; another small theme follow-up.
+4. **The portal's `.htaccess` uses `<DirectoryMatch>`,** which LiteSpeed accepts and Apache rejects. It only matters if the site ever moves to Apache. Locally it was masked so the portal's PHP could be tested.
 
 [q108]: https://github.com/PowerDataInc/powerdata-marketing/issues/108
 [p109]: https://github.com/PowerDataInc/powerdata-marketing/pull/109
