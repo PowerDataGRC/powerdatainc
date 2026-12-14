@@ -137,7 +137,8 @@ The site icon is the square "PD" shown in browser tabs and bookmarks, on phone h
 | File (in `powerdata-theme/assets/`) | Used for |
 |---|---|
 | `pd-site-icon.svg` | Browsers that support SVG icons (sharp at any size) |
-| `pd-site-icon-32.png` | Browser tabs, and `/favicon.ico` |
+| `pd-site-icon-32.png` | Browser tabs |
+| `favicon.ico` (16, 32, 48px) | `/favicon.ico`, which browsers and feed readers request by themselves. A rule at the top of `public_html/.htaccess` serves it from the theme |
 | `pd-site-icon-180.png` | iPhone/iPad home screen |
 | `pd-site-icon-192.png` | Android home screen |
 | `pd-site-icon-270.png` | Windows tiles |

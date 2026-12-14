@@ -5,6 +5,8 @@
  *   ../../assets/pd-site-icon-{32,180,192,270,512}.png
  *   ../../assets/pd-siteicon.png           512px copy used on the share cards and PDF
  *                                          (re-run covers/render and offers/render.js after)
+ *   ../../assets/favicon.ico               16, 32 and 48px, served at /favicon.ico by the
+ *                                          rule at the top of public_html/.htaccess
  *
  * Each <text> is replaced in place by a <path> of its glyph outlines, keeping
  * its transform and filter, so the rest of the artwork is untouched. The
@@ -12,6 +14,7 @@
  *
  * Usage (from this folder, after npm install; see build-logo.js):
  *   node build-icon.js /path/to/pd-site-icon.svg
+ *   node build-icon.js --ico-only     rebuilds only favicon.ico, from assets/pd-site-icon-512.png
  */
 const fs = require('fs');
 const os = require('os');
@@ -23,6 +26,30 @@ const { chromium } = require(require.resolve('playwright', { paths: [RENDER] }))
 const sharp = require(require.resolve('sharp', { paths: [RENDER] }));
 const ASSETS = path.join(__dirname, '..', '..', 'assets');
 const SIZES = [32, 180, 192, 270, 512]; // what WordPress's site-icon tags ask for, plus a full-size copy
+
+// favicon.ico holding PNG images (supported by every current browser): a 6-byte
+// header, a 16-byte entry per image, then the PNG data.
+async function writeIco(source, file) {
+	const pngs = await Promise.all([16, 32, 48].map((s) => sharp(source).resize(s, s).png({ compressionLevel: 9 }).toBuffer().then((b) => [s, b])));
+	const head = Buffer.alloc(6 + 16 * pngs.length);
+	head.writeUInt16LE(0, 0); head.writeUInt16LE(1, 2); head.writeUInt16LE(pngs.length, 4);
+	let offset = head.length;
+	pngs.forEach(([s, b], i) => {
+		const e = 6 + 16 * i;
+		head.writeUInt8(s, e); head.writeUInt8(s, e + 1);          // width, height
+		head.writeUInt16LE(1, e + 4); head.writeUInt16LE(32, e + 6); // planes, bits per pixel
+		head.writeUInt32LE(b.length, e + 8); head.writeUInt32LE(offset, e + 12);
+		offset += b.length;
+	});
+	fs.writeFileSync(file, Buffer.concat([head, ...pngs.map(([, b]) => b)]));
+}
+
+if (process.argv[2] === '--ico-only') {
+	writeIco(path.join(ASSETS, 'pd-site-icon-512.png'), path.join(ASSETS, 'favicon.ico'))
+		.then(() => console.log('wrote assets/favicon.ico'))
+		.catch((e) => { console.error(e); process.exit(1); });
+	return;
+}
 
 const src = process.argv[2];
 if (!src || !fs.existsSync(src)) {
@@ -94,8 +121,9 @@ if (!src || !fs.existsSync(src)) {
 		await sharp(shot).resize(s, s).png({ compressionLevel: 9 }).toFile(path.join(ASSETS, `pd-site-icon-${s}.png`));
 	}
 	fs.copyFileSync(path.join(ASSETS, 'pd-site-icon-512.png'), path.join(ASSETS, 'pd-siteicon.png'));
+	await writeIco(shot, path.join(ASSETS, 'favicon.ico'));
 
 	await browser.close();
 	fs.rmSync(tmp, { recursive: true, force: true });
-	console.log(`wrote assets/pd-site-icon.svg, assets/pd-site-icon-{${SIZES.join(',')}}.png, assets/pd-siteicon.png`);
+	console.log(`wrote assets/pd-site-icon.svg, assets/pd-site-icon-{${SIZES.join(',')}}.png, assets/pd-siteicon.png, assets/favicon.ico`);
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -1,0 +1,70 @@
+# Local copy of production for rehearsing a WordPress upgrade (WORDPRESS-UPGRADE.md).
+# Source: ops/wp-rehearsal/ in the powerdatainc repo. Copy this folder's files to
+# ~/.config/powerdatainc/local-wp/ and run from there; .env and data/ live only there.
+# Versions: WP_IMAGE, CLI_IMAGE and DB_IMAGE in .env, set by setup.sh from versions.sh.
+# Listens on 127.0.0.1:${WP_PORT:-8088} only. Remove everything with:
+#   docker compose -f ~/.config/powerdatainc/local-wp/compose.yaml down -v
+name: pd-local-wp
+
+x-wp-env: &wp-env
+  WORDPRESS_DB_HOST: db
+  WORDPRESS_DB_NAME: wordpress
+  WORDPRESS_DB_USER: wordpress
+  WORDPRESS_DB_PASSWORD: ${DB_PASSWORD}
+  WORDPRESS_TABLE_PREFIX: wp_
+  WORDPRESS_DEBUG: "1"
+  WORDPRESS_CONFIG_EXTRA: |
+    define( 'WP_ENVIRONMENT_TYPE', 'local' );
+    define( 'WP_HOME', 'http://localhost:${WP_PORT:-8088}' );
+    define( 'WP_SITEURL', 'http://localhost:${WP_PORT:-8088}' );
+    define( 'WP_DEBUG_LOG', true );
+    define( 'WP_DEBUG_DISPLAY', false );
+    define( 'WP_CACHE', false );
+    define( 'AUTOMATIC_UPDATER_DISABLED', true );
+    // Cloudflare's public test keys: always pass (developers.cloudflare.com/turnstile/troubleshooting/testing/)
+    define( 'CF_TURNSTILE_SITE_KEY', '1x00000000000000000000AA' );
+    define( 'CF_TURNSTILE_SECRET_KEY', '1x0000000000000000000000000000000AA' );
+    define( 'CF_TURNSTILE_HOSTNAMES', 'localhost' );
+
+x-wp-volumes: &wp-volumes
+  - html:/var/www/html
+  - ${PD_REPO:-${HOME}/codeRepo/powerdatainc}/public_html/wp-content/themes/powerdata-theme:/var/www/html/wp-content/themes/powerdata-theme:ro
+  - ${PD_REPO:-${HOME}/codeRepo/powerdatainc}/public_html/portal:/var/www/html/portal:ro
+  # The portal's .htaccess uses <DirectoryMatch>, which LiteSpeed accepts and Apache
+  # rejects in .htaccess; masked locally so the portal's PHP can be tested.
+  - ./local-mu/empty.htaccess:/var/www/html/portal/.htaccess:ro
+  - ./local-mu/zz-local-only.php:/var/www/html/wp-content/mu-plugins/zz-local-only.php:ro
+  - ./data:/data:ro
+
+services:
+  db:
+    image: ${DB_IMAGE:?run setup.sh, which sets it}
+    environment:
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wordpress
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes: [ "db:/var/lib/mysql" ]
+    healthcheck:
+      test: [ "CMD", "healthcheck.sh", "--connect", "--innodb_initialized" ]
+      interval: 3s
+      retries: 30
+
+  wordpress:
+    image: ${WP_IMAGE:?run setup.sh, which sets it}
+    depends_on: { db: { condition: service_healthy } }
+    ports: [ "127.0.0.1:${WP_PORT:-8088}:80" ]
+    environment: *wp-env
+    volumes: *wp-volumes
+
+  cli:
+    image: ${CLI_IMAGE:?run setup.sh, which sets it}
+    profiles: [ cli ]
+    user: "33:33"
+    depends_on: { db: { condition: service_healthy } }
+    environment: *wp-env
+    volumes: *wp-volumes
+
+volumes:
+  html:
+  db:

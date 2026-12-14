@@ -1,3 +1,11 @@
+# /favicon.ico: served from the theme (assets/favicon.ico, built by
+# dev/logo/build-icon.js), because the deploy doesn't copy files to the site root.
+# Kept outside the WordPress block, which WordPress rewrites.
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteRule ^favicon\.ico$ wp-content/themes/powerdata-theme/assets/favicon.ico [L]
+</IfModule>
+
 # BEGIN WordPress
 # The directives (lines) between "BEGIN WordPress" and "END WordPress" are
 # dynamically generated, and should only be modified via WordPress filters.
