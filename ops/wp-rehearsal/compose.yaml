@@ -1,7 +1,7 @@
 # Local copy of production for rehearsing a WordPress upgrade (WORDPRESS-UPGRADE.md).
 # Source: ops/wp-rehearsal/ in the powerdatainc repo. Copy this folder's files to
 # ~/.config/powerdatainc/local-wp/ and run from there; .env and data/ live only there.
-# Versions: set WP_IMAGE (current production version), CLI_IMAGE and DB_IMAGE in .env.
+# Versions: WP_IMAGE, CLI_IMAGE and DB_IMAGE in .env, set by setup.sh from versions.sh.
 # Listens on 127.0.0.1:${WP_PORT:-8088} only. Remove everything with:
 #   docker compose -f ~/.config/powerdatainc/local-wp/compose.yaml down -v
 name: pd-local-wp
@@ -38,7 +38,7 @@ x-wp-volumes: &wp-volumes
 
 services:
   db:
-    image: ${DB_IMAGE:-mariadb:11.4}
+    image: ${DB_IMAGE:?run setup.sh, which sets it}
     environment:
       MARIADB_DATABASE: wordpress
       MARIADB_USER: wordpress
@@ -51,14 +51,14 @@ services:
       retries: 30
 
   wordpress:
-    image: ${WP_IMAGE:?set WP_IMAGE in .env, e.g. wordpress:7.2-php8.3-apache}
+    image: ${WP_IMAGE:?run setup.sh, which sets it}
     depends_on: { db: { condition: service_healthy } }
     ports: [ "127.0.0.1:${WP_PORT:-8088}:80" ]
     environment: *wp-env
     volumes: *wp-volumes
 
   cli:
-    image: ${CLI_IMAGE:-wordpress:cli-2.12.0-php8.3}
+    image: ${CLI_IMAGE:?run setup.sh, which sets it}
     profiles: [ cli ]
     user: "33:33"
     depends_on: { db: { condition: service_healthy } }

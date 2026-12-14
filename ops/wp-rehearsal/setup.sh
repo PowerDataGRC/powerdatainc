@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Builds the local copy of production for an upgrade rehearsal (WORDPRESS-UPGRADE.md).
-#   ops/wp-rehearsal/setup.sh <current production version>     e.g. 7.2
+# Builds a fresh local copy of production for an upgrade rehearsal (WORDPRESS-UPGRADE.md).
+#   ops/wp-rehearsal/setup.sh
+# Run versions.sh first and pull its three images (checklist step 0).
 # Copies this folder's files to ~/.config/powerdatainc/local-wp/, creates .env with
-# random local passwords (first run only), streams the production database and
-# files over SSH (nothing is written on the server), and loads them into Docker.
-# Re-running refreshes the copy from production; the .env is kept.
+# random local passwords (first run only), sets the images to match production
+# (versions.sh --env), removes any previous local copy, streams the production
+# database and files over SSH (nothing is written on the server), and loads them.
+# The .env passwords are kept between runs.
 set -euo pipefail
-VER="${1:?usage: setup.sh <production WordPress version, e.g. 7.2>}"
 SRC="$(cd "$(dirname "$0")" && pwd)"
 L="$HOME/.config/powerdatainc/local-wp"
 SITE='~/domains/powerdatainc.com/public_html'
@@ -17,10 +18,15 @@ cp "$SRC/compose.yaml" "$SRC/checks.sh" "$L/"; cp "$SRC/local-mu/"* "$L/local-mu
 if [ ! -f "$L/.env" ]; then
   ( umask 077; printf 'DB_PASSWORD=%s\nDB_ROOT_PASSWORD=%s\n' "$(openssl rand -hex 24)" "$(openssl rand -hex 24)" > "$L/.env" )
 fi
-# Image versions: WordPress as on production, PHP as on production.
-PHP=$(ssh -o BatchMode=yes pd-hostinger 'php -r "echo PHP_MAJOR_VERSION.\".\".PHP_MINOR_VERSION;"')
-sed -i '/^WP_IMAGE=/d' "$L/.env"; echo "WP_IMAGE=wordpress:$VER-php$PHP-apache" >> "$L/.env"
-echo "WordPress $VER on PHP $PHP"
+# Images matching production (the same tags versions.sh checks against the permissions).
+IMAGES=$("$SRC/versions.sh" --env)
+sed -i '/^\(WP\|CLI\|DB\)_IMAGE=/d' "$L/.env"; echo "$IMAGES" >> "$L/.env"
+echo "$IMAGES"
+for img in $(echo "$IMAGES" | cut -d= -f2); do
+  docker image inspect "$img" >/dev/null 2>&1 || { echo "Image $img isn't pulled yet. Pull it first: docker pull $img" >&2; exit 1; }
+done
+# A fresh copy every time: remove the previous containers and volumes, if any.
+$C down -v 2>/dev/null || true
 
 echo "Exporting production (streamed; nothing is written on the server)…"
 ( umask 077
@@ -29,7 +35,7 @@ echo "Exporting production (streamed; nothing is written on the server)…"
 tail -c 100 "$L/data/pd-export.sql" | grep -q "Dump completed" || { echo "Database export incomplete" >&2; exit 1; }
 ls -lh "$L/data"
 
-$C up -d --quiet-pull
+$C up -d --pull never
 until curl -s -o /dev/null http://localhost:"$(grep -oP '^WP_PORT=\K.*' "$L/.env" || echo 8088)"/; do sleep 2; done
 $C run --rm -q -T --user root --entrypoint sh cli -c '
   cd /var/www/html && tar xzf /data/pd-export-files.tgz &&

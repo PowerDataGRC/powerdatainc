@@ -48,7 +48,7 @@ Re-check these at the start of each upgrade with the commands in [7](#7-command-
 | **`exec()` is disabled** | `wp db export/import/query` fail with `Call to undefined function exec()`. Use `wpx` ([7](#7-command-reference)), which turns it back on for one command without changing any server setting |
 | Backups | hPanel → Websites → Backups, plus `wpx db export` |
 | Automatic updates | On (the `hostinger-auto-updates` must-use plugin). No `.git` in or above either site, which would turn them off ([4](#4-standing-decisions)) |
-| Database | MariaDB, table prefix `wp_`, about 20 MB |
+| Database | MariaDB **12.3**, table prefix `wp_`, about 20 MB |
 | Uploads | About 290 MB |
 
 ### 2.2 Plugins
@@ -118,9 +118,16 @@ powerdata-marketing ([PowerDataInc/powerdata-marketing](https://github.com/Power
 
 ## 5. Checklist
 
+**Before starting:** do step 0 below first, before pasting the rest of the checklist anywhere. If it fails, stop and ask the owner to update the permissions; Claude Code doesn't edit its own permissions.
+
 Copy this into the upgrade issue. Replace `X.Y` with the target version.
 
 ```markdown
+### 0. Permissions (before anything else)
+- [ ] `ops/wp-rehearsal/versions.sh` prints "OK: all three images exist and are allowed". It reads production's WordPress, PHP, WP-CLI and MariaDB versions, derives the three images, and checks each against the three `docker pull` lines in `.claude/settings.local.json`. If it doesn't print OK, the owner replaces those three lines with the ones it prints (§6)
+- [ ] The other permissions in §6 are present (SSH, compose, setup.sh, checks.sh, the `~/.config/powerdatainc` folder)
+- [ ] Pull the three images with exactly the commands versions.sh lists (`docker pull <image>`), one per command, so each matches its permission line
+
 ### A. Research
 - [ ] Read the release post, the developer notes ("Miscellaneous developer changes", field guide) and the hosting compatibility page for X.Y
 - [ ] List each change that could touch this site and its effect (table: change | effect | how verified). Look especially for changes to application passwords, REST auth, `.git`/VCS checks, PHP support, editor blocks, and anything the theme, Pods, AIOSEO or the portal use
@@ -139,8 +146,8 @@ Copy this into the upgrade issue. Replace `X.Y` with the target version.
 - [ ] The release keeps the `application_password_is_api_request` filter
 
 ### D. Local rehearsal
-- [ ] Permissions in place (WORDPRESS-UPGRADE.md §6)
-- [ ] `ops/wp-rehearsal/setup.sh <production version>` (fresh export, nothing written on the server)
+- [ ] Step 0 passed today (versions.sh OK; images pulled)
+- [ ] `ops/wp-rehearsal/setup.sh` (fresh copy: removes the previous one, streams a new export, writes nothing on the server)
 - [ ] `checks.sh baseline`: all pass (record the count)
 - [ ] Plugin updates, if any: apply one at a time, then re-run checks
 - [ ] `wp core update --version=X.Y && wp core update-db`; `wp core verify-checksums`
@@ -169,7 +176,8 @@ Copy this into the upgrade issue. Replace `X.Y` with the target version.
 
 | File | What it does |
 |---|---|
-| `setup.sh <version>` | **One step to a fresh local copy.** It:<br>1. copies the tooling to `~/.config/powerdatainc/local-wp/`;<br>2. generates `.env` with random local database passwords on the first run;<br>3. picks the Docker image matching production's WordPress and PHP versions;<br>4. **streams** the database (through `php -d disable_functions=`) and `plugins`, `mu-plugins`, `uploads` and the Genesis parent theme over SSH, writing nothing on the server;<br>5. imports everything and rewrites URLs to `http://localhost:8088`. |
+| `versions.sh` | **Checklist step 0.** Reads production's WordPress, PHP, WP-CLI and MariaDB versions over SSH and derives the three images: `wordpress:<WP>-php<PHP>-apache`, `wordpress:cli-<CLI>-php<PHP>` and `mariadb:<major.minor>`. For each, it reports whether Docker Hub has it and whether `.claude/settings.local.json` allows `docker pull` of exactly that tag, then prints the lines to use and any stale ones. Exits 1 on any problem. With `--env`, prints the three tags for `setup.sh`. Changes nothing |
+| `setup.sh` | **One step to a fresh local copy.** It:<br>1. copies the tooling to `~/.config/powerdatainc/local-wp/`;<br>2. generates `.env` with random local database passwords on the first run;<br>3. sets the three images from `versions.sh --env`, and stops if one hasn't been pulled (it never pulls by itself);<br>4. removes the previous local copy (`down -v`);<br>5. **streams** the database (through `php -d disable_functions=`) and `plugins`, `mu-plugins`, `uploads` and the Genesis parent theme over SSH, writing nothing on the server;<br>6. imports everything and rewrites URLs to `http://localhost:8088`. |
 | `compose.yaml` | MariaDB, WordPress (Apache) and WP-CLI. It mounts the **theme and portal read-only from this repo**, so the rehearsal tests the working tree. Settings: `WP_ENVIRONMENT_TYPE=local`, debug log on and display off, `WP_CACHE` off, automatic updates off, and Cloudflare's Turnstile test keys. It listens on `127.0.0.1:8088`; set `WP_PORT` in `.env` to change that |
 | `local-mu/zz-local-only.php` | A local-only must-use plugin. It writes all mail to `wp-content/mail.log` instead of sending it. It also answers Turnstile verification: a token `local-test:<action>` passes for that action, and anything else fails, so the theme's action and hostname checks really run |
 | `local-mu/empty.htaccess` | Masks `portal/.htaccess` locally ([8](#8-known-findings-and-follow-ups), item 4) |
@@ -195,7 +203,7 @@ Copy this into the upgrade issue. Replace `X.Y` with the target version.
 - real Turnstile widgets and real mail;
 - portal sign-in end to end (client data isn't exported, on purpose).
 
-**Permissions** for `.claude/settings.local.json` in this repo. That file is personal and isn't committed:
+**Permissions** for `.claude/settings.local.json` in this repo. That file is personal and isn't committed. The three `docker pull` lines name **exact image tags**, so they go out of date whenever production's WordPress, PHP, WP-CLI or MariaDB version changes. `versions.sh` (step 0) says which three lines are current. The tags below are those for the next upgrade from 7.2 (production on 2026-12-13):
 
 ```json
 {
@@ -203,10 +211,12 @@ Copy this into the upgrade issue. Replace `X.Y` with the target version.
     "additionalDirectories": ["~/.config/powerdatainc"],
     "allow": [
       "Bash(ssh pd-hostinger:*)",
-      "Bash(docker pull wordpress:*)",
-      "Bash(docker pull mariadb:*)",
+      "Bash(docker pull wordpress:7.2-php8.3-apache)",
+      "Bash(docker pull wordpress:cli-2.12.0-php8.3)",
+      "Bash(docker pull mariadb:12.3)",
       "Bash(docker compose -f /home/max/.config/powerdatainc/local-wp/compose.yaml:*)",
       "Bash(/home/max/codeRepo/powerdatainc/ops/wp-rehearsal/setup.sh:*)",
+      "Bash(/home/max/codeRepo/powerdatainc/ops/wp-rehearsal/versions.sh:*)",
       "Bash(/home/max/.config/powerdatainc/local-wp/checks.sh:*)",
       "Read(~/.config/powerdatainc/**)",
       "Edit(~/.config/powerdatainc/**)"
@@ -261,7 +271,7 @@ None of these blocks an upgrade. Update this list each time.
 | 3 | `_load_textdomain_just_in_time` notices from Pods and from this theme (translations loaded too early) | Harmless; theme follow-up |
 | 4 | `portal/.htaccess` uses `<DirectoryMatch>`, which LiteSpeed accepts and Apache rejects. It only matters if the site ever moves to Apache | Masked in the local copy |
 | 5 | **Booking buttons fall back to the question form.** Production's `wp-config.php` defines `POWERDATA_BOOKING_URL`, but the theme reads `POWERDATA_BOOKINGS_URL` | **Open.** Rename the constant on the server (owner, or Claude Code on request) |
-| 6 | `/favicon.ico` returns 404 on production: there's no file, and LiteSpeed answers before WordPress can redirect it. Pages declare their icons with `<link rel="icon">`, so browsers show the icon | Open, cosmetic. Fix: deploy a `favicon.ico` to the site root |
+| 6 | `/favicon.ico` returned 404 on production: there was no file, and LiteSpeed answers before WordPress can redirect it | **Fixed in #44:** the theme ships `assets/favicon.ico`, and a rule at the top of `.htaccess` serves it |
 | 7 | Staging is on 7.1.5 and lacks the must-use plugin until its next deploy (push to `staging`). Test B there answers `rest_not_logged_in` | Open |
 | 8 | Genesis Blocks and The Icon Block are deactivated but not deleted | Delete after a few quiet days |
 | 9 | The repo's copy of WordPress core is stale and unused | Untrack it: `git rm -r --cached public_html/wp-admin public_html/wp-includes` plus the root core files |
